@@ -4,11 +4,13 @@ const CC_LINK = '<a href="https://claude.com/claude-code" target="_blank" rel="n
 
 const I18N = {
   pl: {
+    confirmTitle:'Masz rozpoczętą partię', confirmNew:'Zacznij nową', cancel:'Anuluj',
+    confirmText:(m,s)=>m+', wynik: '+s+'. Nowa gra ją skasuje.',
     resume:'Kontynuuj grę', score:'Wynik', best:'Rekord', colorbar:'Pasek koloru', board:'Plansza',
     nofit:'nie pasuje', gameOver:'Koniec gry',
     gameOverWhy:'Żaden z klocków nie mieści się już na planszy',
     points:'punktów', newRecord:'Nowy rekord!', again:'Zagraj ponownie',
-    copyResult:'Skopiuj wynik', copied:'Skopiowano!', backToMenu:'Menu główne',
+    copyResult:'Skopiuj wynik', shareResult:'Udostępnij wynik', copied:'Skopiowano!', backToMenu:'Menu główne',
     menuSub:'wybierz tryb gry',
     modeSimple:'Tryb prosty', modeSimpleD:'Klasyczna, czysta plansza. Idealna na start.',
     modeAdv:'Tryb zaawansowany', modeAdvD:'Plansze z kamieniami, polami premiowymi i lodem.',
@@ -41,11 +43,13 @@ const I18N = {
     ]
   },
   en: {
+    confirmTitle:'Game in progress', confirmNew:'Start new game', cancel:'Cancel',
+    confirmText:(m,s)=>m+', score: '+s+'. A new game will erase it.',
     resume:'Continue game', score:'Score', best:'Best', colorbar:'Color bar', board:'Board',
     nofit:'no fit', gameOver:'Game over',
     gameOverWhy:'No piece fits on the board anymore',
     points:'points', newRecord:'New best!', again:'Play again',
-    copyResult:'Copy result', copied:'Copied!', backToMenu:'Main menu',
+    copyResult:'Copy result', shareResult:'Share result', copied:'Copied!', backToMenu:'Main menu',
     menuSub:'choose a game mode',
     modeSimple:'Classic mode', modeSimpleD:'A clean, classic board. Perfect to start.',
     modeAdv:'Challenge mode', modeAdvD:'Boards with stones, bonus fields and ice.',
@@ -78,11 +82,13 @@ const I18N = {
     ]
   },
   de: {
+    confirmTitle:'Laufendes Spiel', confirmNew:'Neues Spiel', cancel:'Abbrechen',
+    confirmText:(m,s)=>m+', Punkte: '+s+'. Ein neues Spiel löscht es.',
     resume:'Spiel fortsetzen', score:'Punkte', best:'Rekord', colorbar:'Farbleiste', board:'Feld',
     nofit:'passt nicht', gameOver:'Spiel vorbei',
     gameOverWhy:'Kein Block passt mehr auf das Feld',
     points:'Punkte', newRecord:'Neuer Rekord!', again:'Nochmal spielen',
-    copyResult:'Ergebnis kopieren', copied:'Kopiert!', backToMenu:'Hauptmenü',
+    copyResult:'Ergebnis kopieren', shareResult:'Ergebnis teilen', copied:'Kopiert!', backToMenu:'Hauptmenü',
     menuSub:'Spielmodus wählen',
     modeSimple:'Klassischer Modus', modeSimpleD:'Ein sauberes, klassisches Feld. Perfekt für den Einstieg.',
     modeAdv:'Herausforderung', modeAdvD:'Felder mit Steinen, Bonusfeldern und Eis.',
@@ -115,11 +121,13 @@ const I18N = {
     ]
   },
   fr: {
+    confirmTitle:'Partie en cours', confirmNew:'Nouvelle partie', cancel:'Annuler',
+    confirmText:(m,s)=>m+', score : '+s+'. Une nouvelle partie l\'effacera.',
     resume:'Reprendre la partie', score:'Score', best:'Record', colorbar:'Barre de couleur', board:'Plateau',
     nofit:'ne rentre pas', gameOver:'Partie terminée',
     gameOverWhy:'Plus aucune pièce ne rentre sur le plateau',
     points:'points', newRecord:'Nouveau record !', again:'Rejouer',
-    copyResult:'Copier le résultat', copied:'Copié !', backToMenu:'Menu principal',
+    copyResult:'Copier le résultat', shareResult:'Partager le résultat', copied:'Copié !', backToMenu:'Menu principal',
     menuSub:'choisis un mode de jeu',
     modeSimple:'Mode classique', modeSimpleD:'Un plateau propre et classique. Parfait pour débuter.',
     modeAdv:'Mode défi', modeAdvD:'Des plateaux avec pierres, cases bonus et glace.',

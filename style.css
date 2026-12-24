@@ -2,7 +2,17 @@
     --bg:#191627; --bg-top:#231F3A; --panel:#221E36; --slot:#2B2745; --slot-line:#332E52;
     --stone:#141221; --text:#F5F2FF; --muted:#9A93B8;
     --c1:#FF6B6B; --c2:#FFC145; --c3:#4ECDC4; --c4:#5AA9E6; --c5:#B388EB; --c6:#9BDE7E;
+    --ink:#191627; /* tekst na jasnych przyciskach: biały miał kontrast 2,5-2,8, ten ponad 6 */
+    --pc:18px;     /* pole klocka w tacce, czyta je też game.js */
+    /* Szerokość planszy, przy której tacka mieści się na ekranie bez przewijania:
+       wysokość okna minus wszystko poza planszą. svh = okno z rozwiniętymi paskami Safari. */
+    --vh:100vh; --rest:320px;
+    --fit:calc(var(--vh) - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --game-max:430px;
+    --game-w:min(var(--game-max), 100%, max(350px, var(--fit)));
+    --board-w:min(var(--game-max), 100%, max(220px, var(--fit)));
   }
+  @supports (height:100svh){ :root{--vh:100svh} }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   html{background:var(--bg);min-height:100%;touch-action:manipulation}
   body.dragging{touch-action:none}
@@ -25,7 +35,7 @@
   .logo .k5{color:var(--c5);transform:rotate(-3deg)}
   .logo .k6{color:var(--c6);transform:rotate(2deg)}
 
-  header{width:min(430px,100%);display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
+  header{width:var(--game-w);display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
   header .logo{font-size:24px}
   .hright{display:flex;align-items:center;gap:8px}
   .icon-btn{
@@ -47,14 +57,14 @@
   #score.bump{animation:bump .3s ease}
   @keyframes bump{40%{transform:scale(1.25);color:var(--c2)}}
 
-  #statusbar{width:min(430px,100%);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800;color:var(--muted);gap:10px}
+  #statusbar{width:var(--game-w);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800;color:var(--muted);gap:10px}
   #layout-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tokens{display:flex;align-items:center;gap:5px}
   .tok{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--slot);color:var(--slot-line);box-shadow:inset 0 2px 0 var(--slot-line);transition:all .2s}
-  .tok.on{background:var(--c4);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+  .tok.on{background:var(--c4);color:var(--ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
   .tok.gain{animation:pop .3s ease}
 
-  #board-wrap{position:relative;width:min(430px,100%)}
+  #board-wrap{position:relative;width:var(--board-w)}
   #board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;background:var(--panel);padding:8px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);touch-action:none;transition:filter .5s}
   #board.dim{filter:grayscale(.85) brightness(.55)}
   .cell{aspect-ratio:1;border-radius:7px;background:var(--slot);box-shadow:inset 0 2px 0 var(--slot-line);transition:background .12s;position:relative;display:flex;align-items:center;justify-content:center;font-size:15px;overflow:hidden}
@@ -73,7 +83,7 @@
   .cell.clearing{animation:clearAnim .3s ease forwards}
   @keyframes clearAnim{0%{transform:scale(1);filter:brightness(2)}100%{transform:scale(0);filter:brightness(2)}}
 
-  #powerbar-row{width:min(430px,100%);display:flex;align-items:center;gap:10px;margin-top:12px}
+  #powerbar-row{width:var(--game-w);display:flex;align-items:center;gap:10px;margin-top:12px}
   #powerbar{flex:1;display:flex;gap:4px;background:var(--panel);border-radius:10px;padding:5px}
   .seg{flex:1;height:12px;border-radius:6px;background:var(--slot);box-shadow:inset 0 2px 0 var(--slot-line);transition:all .25s}
   .seg.full{background:linear-gradient(90deg,var(--c3),var(--c4));box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
@@ -82,21 +92,23 @@
   #bomb-slot.ready{opacity:1;cursor:grab;animation:glow 1.4s ease infinite}
   @keyframes glow{50%{box-shadow:inset 0 2px 0 var(--slot-line), 0 0 14px rgba(255,107,107,.7)}}
 
-  #tray{width:min(430px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;min-height:128px}
-  .piece-slot{background:var(--panel);border-radius:14px;display:flex;flex-direction:column;align-items:stretch;padding:8px;min-height:150px;gap:8px;touch-action:none}
-  .piece-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:86px}
-  .piece{display:grid;gap:3px;cursor:grab}
+  #tray{width:var(--game-w);display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .piece-slot{background:var(--panel);border-radius:14px;display:flex;flex-direction:column;align-items:stretch;padding:8px;gap:8px;touch-action:none}
+  /* wysokość na najdłuższy klocek (5 pól), żeby tacka nie skakała między rozdaniami */
+  .piece-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--pc)*5 + 12px)}
+  .piece-wrap.grab{cursor:grab}
+  .piece{display:grid;gap:3px}
   .piece.disabled{opacity:.25}
   .nofit{font-size:11px;font-weight:900;color:var(--c1);animation:pulseRed 1.2s ease infinite}
   @keyframes pulseRed{50%{opacity:.35}}
-  .pcell{width:18px;height:18px;border-radius:5px;position:relative;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.22)}
+  .pcell{width:var(--pc);height:var(--pc);border-radius:5px;position:relative;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.22)}
   .pcell.empty{background:transparent;box-shadow:none}
   .pcell.gold::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(255,215,80,.3) 55%, transparent 70%)}
   .rot-btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:36px;white-space:nowrap;overflow:hidden;padding:0 6px;background:var(--slot);border:none;border-radius:10px;color:var(--muted);font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;box-shadow:inset 0 2px 0 var(--slot-line), 0 3px 0 rgba(0,0,0,.35)}
   .rot-btn .ri{font-size:16px;line-height:1}
   .rot-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 0 var(--slot-line)}
   .rot-btn:disabled{opacity:.3;cursor:default;box-shadow:inset 0 2px 0 var(--slot-line)}
-  .rot-btn.unlocked{background:var(--c4);color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 3px 0 #3D7DB0}
+  .rot-btn.unlocked{background:var(--c4);color:var(--ink);box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 3px 0 #3D7DB0}
   .rot-btn.unlocked:active{box-shadow:inset 0 3px 0 rgba(255,255,255,.3)}
   .nofit-wrap{min-height:36px;display:flex;align-items:center;justify-content:center}
 
@@ -111,16 +123,18 @@
   .float-text.gold-t{color:#FFE08A}
   @keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
 
-  .overlay{position:fixed;inset:0;background:rgba(14,12,24,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .overlay{position:fixed;inset:0;background:rgba(14,12,24,.88);display:none;z-index:100;padding:16px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
   .overlay.show{display:flex}
-  .panel{background:var(--panel);border-radius:20px;padding:28px 30px;text-align:center;width:min(360px,92vw);animation:pop .25s ease;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  /* margin:auto centruje, a gdy panel jest wyższy niż ekran, nie ucina góry i pozwala przewinąć */
+  .overlay > .panel{margin:auto}
+  .panel{background:var(--panel);border-radius:20px;padding:28px 30px;text-align:center;width:min(360px,92vw);animation:pop .25s ease;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   .panel h2{font-size:24px;font-weight:900;margin-bottom:2px}
   .panel .why{color:var(--muted);font-weight:700;font-size:13px;margin-bottom:8px}
   .panel .final{font-size:42px;font-weight:900;color:var(--c2);margin:8px 0 2px}
   .panel .sub{color:var(--muted);font-weight:700;font-size:14px;margin-bottom:14px}
   .panel .record{color:var(--c3);font-weight:800;font-size:15px;margin-bottom:14px}
   .btns{display:flex;flex-direction:column;gap:10px;align-items:center}
-  button.big{font-family:inherit;font-weight:900;font-size:16px;background:var(--c1);color:#fff;border:none;border-radius:12px;padding:12px 28px;cursor:pointer;box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 4px 0 #C74A4A}
+  button.big{font-family:inherit;font-weight:900;font-size:16px;background:var(--c1);color:var(--ink);border:none;border-radius:12px;padding:12px 28px;cursor:pointer;box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 4px 0 #C74A4A}
   button.big.alt{background:var(--c4);box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 4px 0 #3D7DB0}
   button.big.ghost{background:var(--slot);box-shadow:inset 0 2px 0 var(--slot-line);color:var(--muted)}
   button.big:active{transform:translateY(3px)}
@@ -128,7 +142,7 @@
   #continue-btn.show{display:block}
 
   /* MENU */
-  #menu .panel{padding:36px 28px 30px;position:relative;overflow:visible}
+  #menu .panel{padding:36px 28px 30px;position:relative}
   #menu .logo{font-size:42px;margin-bottom:4px}
   #menu-sub{color:var(--muted);font-weight:800;font-size:13px;margin-bottom:20px}
   .deco{position:absolute;border-radius:9px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25);animation:floaty 5s ease-in-out infinite;z-index:-1}
@@ -145,6 +159,8 @@
   .mode-card .md{font-weight:700;font-size:12px;color:var(--muted)}
   .mode-card.m1 .mt{color:var(--c6)} .mode-card.m2 .mt{color:var(--c2)} .mode-card.m3 .mt{color:var(--c4)}
   #howto-btn{margin-top:6px}
+  #confirm{z-index:110}
+  #confirm .why{margin:8px 0 18px;font-size:14px;line-height:1.5}
   .install-btn{margin-top:10px;color:var(--text);box-shadow:inset 0 0 0 2px var(--c6)}
   body.standalone .install-btn{display:none}
   .inst-icon img{width:72px;height:72px;border-radius:17px;box-shadow:0 8px 20px rgba(0,0,0,.45);margin-bottom:12px}
@@ -175,24 +191,54 @@
   .credits{margin-top:8px;opacity:.85}
   .credits a{color:var(--c4);text-decoration:none;border-bottom:1px dotted var(--c4)}
 
-  /* Duże ekrany (iPad, desktop): plansza rośnie zamiast tonąć w pustce.
-     Skala liczona z wysokości okna, żeby całość zawsze mieściła się bez przewijania. */
-  @media (min-width: 700px) and (min-height: 800px){
-    header, #statusbar, #board-wrap, #powerbar-row, #tray, footer{
-      width:min(min(560px, 62vh), 100%);
-      max-width:100%;
-    }
+  /* Duże ekrany (iPad, desktop): plansza rośnie zamiast tonąć w pustce. */
+  @media (min-width:700px) and (min-height:800px){
+    :root{--pc:24px; --rest:382px; --game-max:560px}
     header .logo{font-size:30px}
     .score-box .val{font-size:26px}
-    .piece-slot{min-height:calc(min(560px, 62vh) * 0.34)}
-    .piece-wrap{min-height:calc(min(560px, 62vh) * 0.2)}
-    .pcell{width:24px;height:24px;border-radius:7px}
+    .pcell{border-radius:7px}
     .rot-btn{min-height:42px;font-size:14px}
     .rot-btn .ri{font-size:19px}
     .cell{border-radius:9px}
     #bomb-slot{width:54px;height:54px}
     .seg{height:14px}
     footer{font-size:12px}
+  }
+
+  /* Niskie ekrany (małe telefony, Safari z paskami): ciaśniejsza tacka i menu,
+     żeby jak najwięcej wysokości zostało dla planszy. */
+  @media (max-height:740px){
+    :root{--pc:15px; --rest:284px}
+    header{margin-bottom:6px}
+    #statusbar{margin-bottom:6px}
+    #powerbar-row{margin-top:8px}
+    #bomb-slot{width:38px;height:38px}
+    #tray{margin-top:8px}
+    .piece-slot{padding:6px;gap:6px}
+    .overlay{padding:12px 16px}
+    #menu .panel{padding:20px 22px 16px}
+    #menu .logo{font-size:36px}
+    #menu-sub{margin-bottom:12px}
+    .langs{margin-bottom:12px}
+    #continue-btn{margin-bottom:10px;padding:10px 28px}
+    .mode-card{padding:9px 14px;margin-bottom:8px}
+    #howto-btn{margin-top:2px}
+    #menu button.big.ghost{font-size:14px;padding:9px 20px}
+    .install-btn{margin-top:8px}
+    .version{margin-top:8px}
+  }
+
+  /* Telefon poziomo: plansza z lewej na całą wysokość, reszta w kolumnie obok. */
+  @media (orientation:landscape) and (max-height:600px){
+    :root{--game-w:100%; --board-w:calc(var(--vh) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+    body{
+      display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:auto auto auto auto 1fr;
+      column-gap:18px;justify-content:center;align-items:start;
+      padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    }
+    #board-wrap{grid-column:1;grid-row:1 / -1}
+    header,#statusbar,#powerbar-row,#tray{grid-column:2}
+    footer{display:none}
   }
 
   @media (prefers-reduced-motion: reduce){

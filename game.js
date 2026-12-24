@@ -67,6 +67,12 @@ function todaySeed(){
   const d = new Date();
   return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
 }
+// Data rozgrywanego wyzwania. Bierzemy ją z ziarna, nie z zegara - partia zaczęta
+// przed północą to nadal wczorajsze rozdanie.
+function dailyDateStr(){
+  const s = String(dailySeed || todaySeed());
+  return s.slice(6,8) + '.' + s.slice(4,6) + '.' + s.slice(0,4);
+}
 // Tryb dzienny: osobne ziarno dla każdej tacki i każdego lodu. Przelosowanie rozdania
 // albo pozycja lodu zależą od planszy gracza, więc wspólny strumień RNG rozjeżdżałby
 // kolejne rozdania między graczami - tak rozjazd nie wychodzi poza jedną tackę.
@@ -76,6 +82,7 @@ function dailyRng(salt){ return mulberry32(dailySeed*1000 + salt); }
 let board, stars, score, best = Object.assign({simple:0, advanced:0, daily:0}, store.get('best', {})), streak = 0;
 let pieces = [], dragging = null, gameOver = false, mode = null, rng = Math.random;
 let rotTokens, monoCharge, bombReady, refillCount, currentLayoutIdx = null, dailySeed = 0;
+let startBest = 0; // rekord sprzed tej partii - tylko jego pobicie to "nowy rekord"
 let tutorialSeen = store.get('tutorialSeen', false);
 
 const boardEl = document.getElementById('board');
@@ -167,6 +174,7 @@ document.querySelectorAll('.mode-card').forEach(b=>{
   b.addEventListener('click', ()=>{
     sndUi();
     const m = b.dataset.mode;
+    if(hasProgress()){ askNewGame(m); return; }
     if(!tutorialSeen){
       showTutorial(()=>{ tutorialSeen = true; store.set('tutorialSeen', true); startMode(m); });
     } else startMode(m);
@@ -175,9 +183,25 @@ document.querySelectorAll('.mode-card').forEach(b=>{
 document.getElementById('howto-btn').addEventListener('click', ()=>{ sndUi(); showTutorial(null); });
 document.getElementById('menu-btn').addEventListener('click', ()=>{ sndUi(); overlay.classList.remove('show'); showMenu(); });
 document.getElementById('to-menu').addEventListener('click', ()=>{ sndUi(); overlay.classList.remove('show'); showMenu(); });
-document.getElementById('continue-btn').addEventListener('click', ()=>{ sndUi(); menuEl.classList.remove('show'); checkGameOver(); });
+document.getElementById('continue-btn').addEventListener('click', ()=>{ sndUi(); continueGame(); });
+
+function continueGame(){ menuEl.classList.remove('show'); checkGameOver(); }
+
+// Zapis jest jeden, więc nowa gra kasuje trwającą - pytamy, zanim to zrobimy.
+const confirmEl = document.getElementById('confirm');
+let pendingMode = null;
+function hasProgress(){ return !!(mode && board && !gameOver && score > 0); }
+function askNewGame(m){
+  pendingMode = m;
+  document.getElementById('confirm-text').textContent = t('confirmText')(t({simple:'modeSimple', advanced:'modeAdv', daily:'modeDaily'}[mode]), score);
+  confirmEl.classList.add('show');
+}
+document.getElementById('confirm-continue').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); continueGame(); });
+document.getElementById('confirm-new').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); startMode(pendingMode); });
+document.getElementById('confirm-cancel').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); });
 
 function showMenu(){
+  cancelDrag();
   document.getElementById('continue-btn').classList.toggle('show', !!(mode && board && !gameOver));
   menuEl.classList.add('show');
 }
@@ -277,7 +301,7 @@ document.getElementById('tut-skip').addEventListener('click', ()=>{ sndUi(); tut
 // ================= Gra =================
 function setLayoutLabel(){
   document.getElementById('layout-name').textContent =
-    t('board') + ': ' + t('layouts')[currentLayoutIdx] + (mode==='daily' ? ' (' + todayStr() + ')' : '');
+    t('board') + ': ' + t('layouts')[currentLayoutIdx] + (mode==='daily' ? ' (' + dailyDateStr() + ')' : '');
 }
 
 function newGame(){
@@ -296,7 +320,7 @@ function newGame(){
   layout.stones.forEach(([r,c])=>{ board[r][c] = {t:'stone'}; });
   stars = new Set(layout.stars.map(([r,c])=>r+','+c));
 
-  score = 0; streak = 0; pieces = []; gameOver = false;
+  score = 0; streak = 0; pieces = []; gameOver = false; startBest = best[mode];
   rotTokens = MAX_TOKENS; monoCharge = 0; bombReady = false; refillCount = 0;
   scoreEl.textContent = 0;
   bestEl.textContent = best[mode];
@@ -315,6 +339,9 @@ function updateScore(add){
   if(add > 0){ scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
   if(score > best[mode]){ best[mode] = score; bestEl.textContent = score; store.set('best', best); }
 }
+
+// Remis i pierwsza gra w życiu (rekord 0) to nie jest pobicie rekordu.
+function isNewRecord(){ return startBest > 0 && score > startBest; }
 
 function updateTokens(gained){
   for(let i=0;i<MAX_TOKENS;i++){
@@ -419,7 +446,7 @@ function renderTray(force){
       const cols = Math.max(...p.cells.map(c=>c[1]))+1;
       const el = document.createElement('div');
       el.className = 'piece';
-      el.style.gridTemplateColumns = `repeat(${cols},18px)`;
+      el.style.gridTemplateColumns = `repeat(${cols},var(--pc))`;
       const map = {};
       p.cells.forEach((c,i)=>{ map[c[0]+','+c[1]] = i; });
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
@@ -445,11 +472,13 @@ function renderTray(force){
         nw.appendChild(warn);
         slot.appendChild(nw);
       } else {
-        el.addEventListener('pointerdown', e => startDrag(e, idx));
+        // Chwyt na całym polu wokół klocka - samo pole 1x1 ma na telefonie 18 px.
+        wrap.classList.add('grab');
+        wrap.addEventListener('pointerdown', e => startDrag(e, idx));
         const rb = document.createElement('button');
         rb.className = 'rot-btn' + (p.rotUnlocked ? ' unlocked' : '');
         rb.innerHTML = '<span class="ri">&#8635;</span><span>' + t(p.rotUnlocked ? 'rotateFree' : 'rotate') + '</span>';
-        rb.disabled = !p.rotUnlocked && rotTokens === 0;
+        rb.disabled = isSymmetric(p.cells) || (!p.rotUnlocked && rotTokens === 0);
         rb.title = p.rotUnlocked ? t('rotFreeTip') : t('rotUnlockTip');
         rb.addEventListener('click', ev => { ev.stopPropagation(); rotatePiece(idx); });
         rb.addEventListener('pointerdown', ev => ev.stopPropagation());
@@ -460,8 +489,15 @@ function renderTray(force){
   });
 }
 
+// Kwadraty 1x1, 2x2 i 3x3 po obrocie są takie same - obrót tylko marnowałby żeton.
+function isSymmetric(cells){
+  const key = cs => cs.map(c=>c.join()).sort().join('|');
+  return key(cells) === key(rotateCells(cells));
+}
+
 function rotatePiece(idx){
   const p = pieces[idx];
+  if(dragging || isSymmetric(p.cells)) return;
   if(!p.rotUnlocked){
     if(rotTokens === 0) return;
     rotTokens--; p.rotUnlocked = true;
@@ -500,6 +536,12 @@ function affordableFits(p){
 // ================= Drag & drop =================
 function startDrag(e, idx){
   if(gameOver) return;
+  if(dragging){
+    // Drugi palec nie przejmuje trwającego gestu. Nowy palec "główny" oznacza jednak, że
+    // poprzedni już nie dotyka ekranu, a jego pointerup przepadł - wtedy zaczynamy od nowa.
+    if(!e.isPrimary) return;
+    cancelDrag();
+  }
   const isBomb = (idx === 'bomb');
   const p = isBomb ? null : pieces[idx];
   if(!isBomb && !fitsAnywhereCells(p.cells)){ sndBad(); return; }
@@ -537,7 +579,7 @@ function startDrag(e, idx){
   moveDrag(e);
   window.addEventListener('pointermove', moveDrag, {passive:false});
   window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointercancel', abortDrag);
 }
 
 function ghostOrigin(e){
@@ -545,7 +587,7 @@ function ghostOrigin(e){
 }
 
 function moveDrag(e){
-  if(!dragging) return;
+  if(!dragging || e.pointerId !== dragging.pointerId) return;
   e.preventDefault();
   const {x,y} = ghostOrigin(e);
   ghostEl.style.transform = `translate(${x}px,${y}px)`;
@@ -592,13 +634,11 @@ function showBombPreview(r0,c0){
   }
 }
 
-function endDrag(e){
+// Sprzątanie po geście, bez decyzji co dalej z klockiem.
+function releaseDrag(){
   window.removeEventListener('pointermove', moveDrag);
   window.removeEventListener('pointerup', endDrag);
-  window.removeEventListener('pointercancel', endDrag);
-  if(!dragging) return;
-  const {x,y} = ghostOrigin(e);
-  const tc = targetCell(x,y);
+  window.removeEventListener('pointercancel', abortDrag);
   const d = dragging;
   dragging = null;
   document.body.classList.remove('dragging');
@@ -606,6 +646,18 @@ function endDrag(e){
   ghostEl.style.display = 'none';
   clearPreview();
   if(trayPending) renderTray(true);
+  return d;
+}
+
+// Klocek wraca na tackę: gest przerwał system (połączenie, powiadomienie, gest iOS).
+function cancelDrag(){ if(dragging) releaseDrag(); }
+function abortDrag(e){ if(dragging && e.pointerId === dragging.pointerId) cancelDrag(); }
+
+function endDrag(e){
+  if(!dragging || e.pointerId !== dragging.pointerId) return;
+  const {x,y} = ghostOrigin(e);
+  const tc = targetCell(x,y);
+  const d = releaseDrag();
   if(!tc){ sndBad(); return; }
   if(d.isBomb){ detonate(tc.r, tc.c, e); return; }
   if(canPlace(d.p.cells, tc.r, tc.c)) placePiece(d.idx, tc.r, tc.c, e);
@@ -615,9 +667,19 @@ function endDrag(e){
 // ================= Bomba =================
 bombSlot.addEventListener('pointerdown', e => { if(bombReady && !gameOver) startDrag(e, 'bomb'); });
 
-function detonate(r0, c0, e){
-  bombReady = false;
+// Pasek ładuje się też przy gotowej bombie - pełny czeka i zamienia się w kolejną po jej użyciu.
+function chargeBar(n){
+  monoCharge = Math.min(BAR_MAX, monoCharge + n);
+  if(!bombReady && monoCharge >= BAR_MAX){ monoCharge = 0; bombReady = true; }
   updateBar();
+}
+
+function detonate(r0, c0, e){
+  let hits = 0;
+  for(let r=r0-1;r<=r0+1;r++)for(let c=c0-1;c<=c0+1;c++) if(board[r] && board[r][c] && board[r][c].t === 'b') hits++;
+  if(!hits){ sndBad(); return; } // nic do zniszczenia - bomba zostaje w slocie
+  bombReady = false;
+  chargeBar(0);
   let destroyed = 0;
   for(let r=r0-1;r<=r0+1;r++)for(let c=c0-1;c<=c0+1;c++){
     if(r<0||r>=N||c<0||c>=N) continue;
@@ -676,11 +738,7 @@ function placePiece(idx, r0, c0, e){
     if(goldCleared > 0) sndGold();
     showFloat(e, nLines, lineBonus, monoLines, monoBonus, goldCleared, goldBonus);
 
-    if(monoLines > 0 && !bombReady){
-      monoCharge = Math.min(BAR_MAX, monoCharge + monoLines);
-      if(monoCharge >= BAR_MAX){ monoCharge = 0; bombReady = true; }
-      updateBar();
-    }
+    if(monoLines > 0) chargeBar(monoLines);
     if(nLines >= 4 && rotTokens < MAX_TOKENS){
       rotTokens++;
       updateTokens(true);
@@ -784,7 +842,7 @@ function checkGameOver(){
     sndGameOver();
     setTimeout(()=>{
       document.getElementById('final-score').textContent = score;
-      document.getElementById('new-record').style.display = (score >= best[mode] && score > 0) ? 'block' : 'none';
+      document.getElementById('new-record').style.display = isNewRecord() ? 'block' : 'none';
       document.getElementById('share').style.display = (mode === 'daily') ? 'inline-block' : 'none';
       overlay.classList.add('show');
     }, 700);
@@ -800,7 +858,7 @@ const SAVE_VER = 1;
 function saveGame(){
   if(!mode || !board || gameOver) return;
   store.set('save', {v:SAVE_VER, mode, dailySeed, layout:currentLayoutIdx, board, stars:[...stars], score, streak,
-                     pieces, rotTokens, monoCharge, bombReady, refillCount});
+                     pieces, rotTokens, monoCharge, bombReady, refillCount, startBest});
 }
 function clearSave(){ store.set('save', null); }
 function loadSave(){
@@ -812,6 +870,7 @@ function loadSave(){
     mode = s.mode; dailySeed = s.dailySeed; currentLayoutIdx = s.layout;
     board = s.board; stars = new Set(s.stars); score = s.score; streak = s.streak; pieces = s.pieces;
     rotTokens = s.rotTokens; monoCharge = s.monoCharge; bombReady = s.bombReady; refillCount = s.refillCount;
+    startBest = typeof s.startBest === 'number' ? s.startBest : best[mode]; // zapisy sprzed v0.6.4 nie mają tego pola
     gameOver = false; rng = Math.random; // tryb dzienny i tak losuje z ziarna per tacka
     scoreEl.textContent = score; bestEl.textContent = best[mode];
     setLayoutLabel(); updateTokens(); updateBar(); renderBoard();
@@ -859,11 +918,17 @@ document.getElementById('inst-native').addEventListener('click', async ()=>{
 });
 
 // ================= Share / restart =================
+// Na telefonie systemowe okno udostępniania, na komputerze schowek. Appka iOS woła
+// shareMessage() z bridge.js i pokazuje własne okno.
+function shareMessage(){ return t('shareText')(dailyDateStr(), score) + '\nhttps://blokado.fun'; }
+const nativeShare = !!navigator.share && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+if(nativeShare) document.getElementById('share').dataset.i18n = 'shareResult';
 document.getElementById('share').addEventListener('click', function(){
   sndUi();
-  const txt = t('shareText')(todayStr(), score);
+  const txt = shareMessage();
   const btn = this;
-  function done(){ btn.textContent = t('copied'); setTimeout(()=>btn.textContent = t('copyResult'), 1500); }
+  if(nativeShare){ navigator.share({text: txt}).catch(()=>{}); return; }
+  function done(){ btn.textContent = t('copied'); setTimeout(()=>btn.textContent = t(btn.dataset.i18n), 1500); }
   function fallback(){
     const ta = document.createElement('textarea');
     ta.value = txt; document.body.appendChild(ta);

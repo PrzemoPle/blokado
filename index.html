@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6.3">
+<link rel="stylesheet" href="style.css?v=0.6.4">
 </head>
 <body>
 
@@ -151,6 +151,19 @@
   </div>
 </div>
 
+<!-- TRWAJĄCA PARTIA -->
+<div class="overlay" id="confirm">
+  <div class="panel">
+    <h2 data-i18n="confirmTitle"></h2>
+    <div class="why" id="confirm-text"></div>
+    <div class="btns">
+      <button class="big alt" id="confirm-continue" data-i18n="resume"></button>
+      <button class="big" id="confirm-new" data-i18n="confirmNew"></button>
+      <button class="big ghost" id="confirm-cancel" data-i18n="cancel"></button>
+    </div>
+  </div>
+</div>
+
 <!-- TUTORIAL -->
 <div class="overlay" id="tut">
   <div class="panel">
@@ -195,9 +208,9 @@
   </div>
 </div>
 
-<script>const APP_VERSION = '0.6.3';</script>
-<script src="i18n.js?v=0.6.3"></script>
-<script src="game.js?v=0.6.3"></script>
+<script>const APP_VERSION = '0.6.4';</script>
+<script src="i18n.js?v=0.6.4"></script>
+<script src="game.js?v=0.6.4"></script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=' + APP_VERSION).catch(()=>{})); }
 </script>
