@@ -1,7 +1,9 @@
-// Trwały zapis na urządzeniu (localStorage) - bezpieczny fallback, gdy niedostępny
+// Trwały zapis na urządzeniu (localStorage). Gdy niedostępny (tryb prywatny), wartości
+// żyją w pamięci do zamknięcia strony - przełączanie partii czyta je z powrotem.
+const memStore = {};
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem('blokado:'+k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('blokado:'+k, JSON.stringify(v)); }catch(e){} }
+  get(k, d){ try{ const v = k in memStore ? memStore[k] : localStorage.getItem('blokado:'+k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ const s = JSON.stringify(v); try{ localStorage.setItem('blokado:'+k, s); delete memStore[k]; }catch(e){ memStore[k] = s; } }
 };
 
 let lang = store.get('lang', null) || (navigator.language||'en').slice(0,2);
@@ -13,6 +15,7 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML = t(el.dataset.i18n); });
   document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
   if(currentLayoutIdx !== null){ setLayoutLabel(); updateRunInfo(); }
+  updateDailyCard();
   if(pieces && pieces.length) renderTray();
 }
 
@@ -23,6 +26,7 @@ const MONO_BONUS = 25, GOLD_BONUS = 15, STAR_BONUS = 10, BOMB_PER_CELL = 2;
 const MAX_TOKENS = 3, BAR_MAX = 3;
 const MONO_MIN = 7;                      // tyle pól jednego koloru w linii ładuje pasek
 // Trudność. Wartości dobrane symulatorem (testy/symulacja.mjs) - po zmianie puść go ponownie.
+const DAILY_TRAYS = 30;                  // długość wyzwania dnia; liczba jest też w tekstach (modeDailyD)
 const LEVEL_TRAYS = 10, MAX_LEVEL = 20;  // co tyle tacek rośnie poziom: więcej dużych klocków, mniej małych
 const BIG_LEVEL = 5;                     // od tego poziomu na tacce mogą być dwa duże klocki (6+ pól), wcześniej jeden
 const FAIR_LEVELS = 4, MAX_DEALS = 30;   // do tego poziomu tacka zawsze da się ułożyć (tyle prób losowania)
@@ -64,18 +68,17 @@ function mulberry32(a){
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function todayStr(){
-  const d = new Date();
-  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
-}
-function todaySeed(){
-  const d = new Date();
-  return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
+function dateSeed(d){ return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
+function todaySeed(){ return dateSeed(new Date()); }
+function dayBefore(seed){ return dateSeed(new Date(Math.floor(seed/10000), Math.floor(seed/100)%100 - 1, seed%100 - 1)); }
+// Plansze wyzwania idą po kolei: numer dnia modulo liczba plansz.
+function dailyLayout(seed){
+  return Math.round(Date.UTC(Math.floor(seed/10000), Math.floor(seed/100)%100 - 1, seed%100) / 864e5) % LAYOUTS.length;
 }
 // Data rozgrywanego wyzwania. Bierzemy ją z ziarna, nie z zegara - partia zaczęta
 // przed północą to nadal wczorajsze rozdanie.
-function dailyDateStr(){
-  const s = String(dailySeed || todaySeed());
+function dailyDateStr(seed){
+  const s = String(seed || dailySeed || todaySeed());
   return s.slice(6,8) + '.' + s.slice(4,6) + '.' + s.slice(0,4);
 }
 // Tryb dzienny: osobne ziarno dla każdej tacki i każdego lodu. Przelosowanie rozdania
@@ -90,6 +93,7 @@ let board, stars, score, best = Object.assign({simple:0, advanced:0, daily:0}, s
 let pieces = [], dragging = null, gameOver = false, mode = null, rng = Math.random;
 let rotTokens, monoCharge, bombReady, refillCount, currentLayoutIdx = null, dailySeed = 0;
 let stats = newStats(); // do podsumowania po grze
+let practice = false; // powtórka wyzwania dnia: bez rekordu, rankingu i dni z rzędu
 let startBest = 0; // rekord sprzed tej partii - tylko jego pobicie to "nowy rekord"
 let tutorialSeen = store.get('tutorialSeen', false);
 
@@ -105,6 +109,64 @@ const menuEl = document.getElementById('menu');
 const tutEl = document.getElementById('tut');
 
 function newStats(){ return {lines:0, maxStreak:0}; }
+
+// ================= Wyzwanie dnia =================
+// Jedna punktowana próba na dzień. Dziennik: wynik ostatniej próby, dni z rzędu
+// i data (ziarno) ostatniego zagranego wyzwania.
+let dailyLog = store.get('daily', null);
+if(!dailyLog){
+  // Pierwsze uruchomienie v0.7.1: dawny rekord dzienny powstał bez limitu tacek.
+  dailyLog = {result:null, streak:0, best:0, last:0};
+  best.daily = 0;
+  store.set('daily', dailyLog); store.set(BEST_KEY, best);
+}
+function playedToday(){ return !!dailyLog.result && dailyLog.result.seed === todaySeed(); }
+function dayStreak(){
+  const today = todaySeed();
+  return dailyLog.last === today || dailyLog.last === dayBefore(today) ? dailyLog.streak : 0;
+}
+function dailyDone(){ return mode === 'daily' && refillCount >= DAILY_TRAYS && pieces.every(p=>p.used); }
+function recordDaily(r){
+  const L = store.get('daily', null) || dailyLog; // druga karta mogła już zapisać wynik
+  if(L.last !== r.seed){
+    L.streak = L.last === dayBefore(r.seed) ? L.streak + 1 : 1;
+    L.best = Math.max(L.best, L.streak);
+    L.last = r.seed;
+    L.result = r;
+  }
+  dailyLog = L;
+  store.set('daily', L);
+}
+// Próba porzucona przed północą liczy się z wynikiem, na którym stanęła.
+function settleDaily(){
+  if(mode === 'daily' && board && !gameOver) return; // otwarta partia - można ją dokończyć
+  const s = readSlot('saveDaily');
+  if(!s || s.dailySeed === todaySeed()) return;
+  store.set('saveDaily', null);
+  if(s.practice || !s.score) return;
+  recordDaily({seed:s.dailySeed, score:s.score, trays:s.refillCount, done:false});
+  submitScore('daily', s.score);
+}
+function openDaily(){
+  settleDaily();
+  const s = readSlot('saveDaily');
+  if(s && !s.practice && restoreGame(s)) continueGame();
+  else if(playedToday()) showDailyResult();
+  else startMode('daily');
+}
+// Dzisiejszy wynik zamiast nowej gry. Trwająca inna partia czeka w swoim zapisie.
+function showDailyResult(){
+  mode = 'daily'; practice = false; gameOver = true; dailySeed = dailyLog.result.seed;
+  showResult(dailyLog.result);
+}
+function updateDailyCard(){
+  const s = readSlot('saveDaily'), days = dayStreak();
+  let txt = t('modeDailyD');
+  if(s && !s.practice && s.score > 0) txt = t('dailyRun')(s.score, s.refillCount + '/' + DAILY_TRAYS);
+  else if(playedToday()) txt = t('dailyToday')(dailyLog.result.score);
+  if(days > 0) txt += ' ' + t('days') + ': ' + days + '.';
+  document.getElementById('daily-desc').textContent = txt;
+}
 
 // ================= Dotyk: blokada zoomu / lupki (iOS) =================
 document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
@@ -174,6 +236,7 @@ function sndClear(nLines, mono){
   if(mono){ tone(1567.98, count*0.07+.05, .3,'sine',.18); tone(2093.0, count*0.07+.13, .35,'sine',.14); }
 }
 function sndGameOver(){ [392,329.63,261.63,196].forEach((f,i)=>{ tone(f,i*0.18,.3,'sine',.18); tone(f/2,i*0.18,.3,'triangle',.07); }); }
+function sndWin(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>{ tone(f,i*0.12,.28,'sine',.2); tone(f/2,i*0.12,.28,'triangle',.08); }); }
 function sndUi(){ tone(620,0,.05,'triangle',.16); tone(930,.03,.06,'sine',.09); }
 
 // ================= Menu / tryby =================
@@ -184,10 +247,9 @@ document.querySelectorAll('.mode-card').forEach(b=>{
   b.addEventListener('click', ()=>{
     sndUi();
     const m = b.dataset.mode;
-    if(hasProgress()){ askNewGame(m); return; }
     if(!tutorialSeen){
-      showTutorial(()=>{ tutorialSeen = true; store.set('tutorialSeen', true); startMode(m); });
-    } else startMode(m);
+      showTutorial(()=>{ tutorialSeen = true; store.set('tutorialSeen', true); openMode(m); });
+    } else openMode(m);
   });
 });
 document.getElementById('howto-btn').addEventListener('click', ()=>{ sndUi(); showTutorial(null); });
@@ -195,29 +257,39 @@ document.getElementById('menu-btn').addEventListener('click', ()=>{ sndUi(); ove
 document.getElementById('to-menu').addEventListener('click', ()=>{ sndUi(); overlay.classList.remove('show'); showMenu(); });
 document.getElementById('continue-btn').addEventListener('click', ()=>{ sndUi(); continueGame(); });
 
-function continueGame(){ menuEl.classList.remove('show'); checkGameOver(); }
+function continueGame(){ menuEl.classList.remove('show'); saveGame(); checkGameOver(); }
+function openMode(m){
+  if(m === 'daily'){ openDaily(); return; }
+  const s = readSlot('save');
+  if(s && s.score > 0) askNewGame(m, s); else startMode(m);
+}
 
-// Zapis jest jeden, więc nowa gra kasuje trwającą - pytamy, zanim to zrobimy.
+// Tryb prosty i zaawansowany mają wspólny zapis, więc nowa gra kasuje trwającą - pytamy,
+// zanim to zrobimy. Wyzwanie dnia ma własny, bo próba jest jedna.
 const confirmEl = document.getElementById('confirm');
 let pendingMode = null;
-function hasProgress(){ return !!(mode && board && !gameOver && score > 0); }
-function askNewGame(m){
+function askNewGame(m, s){
   pendingMode = m;
-  document.getElementById('confirm-text').textContent = t('confirmText')(t({simple:'modeSimple', advanced:'modeAdv', daily:'modeDaily'}[mode]), score);
+  document.getElementById('confirm-text').textContent = t('confirmText')(t({simple:'modeSimple', advanced:'modeAdv'}[s.mode]), s.score);
   confirmEl.classList.add('show');
 }
-document.getElementById('confirm-continue').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); continueGame(); });
+document.getElementById('confirm-continue').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); resumeSlot('save'); });
 document.getElementById('confirm-new').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); startMode(pendingMode); });
 document.getElementById('confirm-cancel').addEventListener('click', ()=>{ sndUi(); confirmEl.classList.remove('show'); });
 
 function showMenu(){
   cancelDrag();
+  clearTimeout(overTimer);
+  saveGame();
+  settleDaily();
+  if(!mode || gameOver) loadSave(); // skończona partia ustępuje drugiej, jeśli czeka w zapisie
+  updateDailyCard();
   document.getElementById('continue-btn').classList.toggle('show', !!(mode && board && !gameOver));
   menuEl.classList.add('show');
 }
 
 function startMode(m){
-  mode = m;
+  mode = m; practice = false;
   menuEl.classList.remove('show');
   newGame();
 }
@@ -311,17 +383,17 @@ document.getElementById('tut-skip').addEventListener('click', ()=>{ sndUi(); tut
 // ================= Gra =================
 function setLayoutLabel(){
   document.getElementById('layout-name').textContent =
-    t('board') + ': ' + t('layouts')[currentLayoutIdx] + (mode==='daily' ? ' (' + dailyDateStr() + ')' : '');
+    t(practice ? 'practice' : 'board') + ': ' + t('layouts')[currentLayoutIdx] + (mode==='daily' ? ' (' + dailyDateStr() + ')' : '');
 }
 
 function newGame(){
-  if(mode === 'daily' && store.get('dailyDate', '') !== todayStr()){ best.daily = 0; store.set('dailyDate', todayStr()); store.set(BEST_KEY, best); }
+  clearTimeout(overTimer);
   dailySeed = todaySeed();
-  rng = (mode === 'daily') ? mulberry32(dailySeed) : Math.random;
+  rng = Math.random; // wyzwanie dnia losuje z ziarna per tacka (refillTray)
   let layoutIdx;
   if(mode === 'simple') layoutIdx = 0;
   else if(mode === 'advanced') layoutIdx = 1 + Math.floor(rng()*(LAYOUTS.length-1));
-  else layoutIdx = Math.floor(rng()*LAYOUTS.length);
+  else layoutIdx = dailyLayout(dailySeed);
   currentLayoutIdx = layoutIdx;
   const layout = LAYOUTS[layoutIdx];
   setLayoutLabel();
@@ -332,8 +404,7 @@ function newGame(){
 
   score = 0; streak = 0; pieces = []; gameOver = false; startBest = best[mode]; stats = newStats();
   rotTokens = MAX_TOKENS; monoCharge = 0; bombReady = false; refillCount = 0;
-  scoreEl.textContent = 0;
-  bestEl.textContent = best[mode];
+  drawScore();
   boardEl.classList.remove('dim');
   updateTokens(); updateBar();
   renderBoard();
@@ -343,17 +414,22 @@ function newGame(){
   saveGame();
 }
 
+// Od 10 000 punktów cyfry się zmniejszają, inaczej nagłówek nie mieści się na telefonie.
+function drawScore(){
+  scoreEl.textContent = score; bestEl.textContent = best[mode];
+  scoreEl.closest('.scores').classList.toggle('long', Math.max(score, best[mode]) >= 10000);
+}
 function updateScore(add){
   score += add;
-  scoreEl.textContent = score;
   if(add > 0){ scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
-  if(score > best[mode]){ best[mode] = score; bestEl.textContent = score; store.set(BEST_KEY, best); }
+  if(!practice && score > best[mode]){ best[mode] = score; store.set(BEST_KEY, best); }
+  drawScore();
 }
 
-// Pod logo: poziom trudności i trwająca seria (linie czyszczone ruch po ruchu).
+// Pod logo: poziom trudności (w wyzwaniu numer tacki) i trwająca seria (linie ruch po ruchu).
 function updateRunInfo(){
   const el = document.getElementById('run-info');
-  el.textContent = t('level') + ' ' + level();
+  el.textContent = mode === 'daily' ? t('tray') + ' ' + refillCount + '/' + DAILY_TRAYS : t('level') + ' ' + level();
   if(streak >= 2){
     const b = document.createElement('b');
     b.textContent = t('streak') + ' x' + streak;
@@ -362,7 +438,7 @@ function updateRunInfo(){
 }
 
 // Remis i pierwsza gra w życiu (rekord 0) to nie jest pobicie rekordu.
-function isNewRecord(){ return startBest > 0 && score > startBest; }
+function isNewRecord(){ return !practice && startBest > 0 && score > startBest; }
 
 function updateTokens(gained){
   for(let i=0;i<MAX_TOKENS;i++){
@@ -839,7 +915,7 @@ function placePiece(idx, r0, c0, e){
   }
 
   updateRunInfo();
-  if(pieces.every(x=>x.used)) refillTray();
+  if(pieces.every(x=>x.used) && !dailyDone()) refillTray();
   else renderTray();
   saveGame();
 
@@ -911,28 +987,56 @@ function showFloatText(e, text, cls, dy){
 }
 
 function checkGameOver(){
+  if(gameOver) return;
+  if(dailyDone()){ endGame(true); return; }
   const alive = pieces.filter(p=>!p.used);
-  if(alive.length && alive.every(p=>!affordableFits(p)) && !bombReady){
-    gameOver = true;
-    clearSave();
-    boardEl.classList.add('dim');
-    sndGameOver();
-    setTimeout(()=>{
-      document.getElementById('final-score').textContent = score;
-      fillSummary();
-      document.getElementById('new-record').style.display = isNewRecord() ? 'block' : 'none';
-      document.getElementById('share').style.display = (mode === 'daily') ? 'inline-block' : 'none';
-      overlay.classList.add('show');
-    }, 700);
-  } else {
-    renderTray();
-  }
+  if(alive.length && alive.every(p=>!affordableFits(p)) && !bombReady) endGame(false);
+  else renderTray();
 }
 
-function fillSummary(){
+let overTimer = 0;
+// done = wyzwanie dnia dograne do ostatniej tacki
+function endGame(done){
+  if(gameOver) return;
+  gameOver = true;
+  clearSave();
+  boardEl.classList.add('dim');
+  if(done) sndWin(); else sndGameOver();
+  const r = runResult(done);
+  if(mode === 'daily' && !practice) recordDaily(r);
+  if(!practice) submitScore(mode, score);
+  overTimer = setTimeout(()=>showResult(r), 700);
+}
+// Punkt zaczepienia dla appki iOS: bridge.js opakowuje tę funkcję i wysyła wynik do Game Center.
+function submitScore(m, points){}
+
+function runResult(done){
+  return {seed:dailySeed, score, trays:refillCount, done:!!done, level:level(), lines:stats.lines,
+          maxStreak:stats.maxStreak, tokens:rotTokens, record:isNewRecord()};
+}
+function setText(id, key){ const el = document.getElementById(id); el.dataset.i18n = key; el.innerHTML = t(key); }
+function showResult(r){
+  const daily = mode === 'daily';
+  setText('over-title', r.done ? 'dailyDone' : 'gameOver');
+  setText('over-why', r.done ? 'dailyDoneWhy' : 'gameOverWhy');
+  setText('restart', daily && playedToday() ? 'practiceBtn' : 'again');
+  document.getElementById('final-score').textContent = r.score;
+  fillSummary(r);
+  document.getElementById('new-record').style.display = r.record ? 'block' : 'none';
+  const note = document.getElementById('daily-note');
+  // Partia dokończona po północy: dzisiejsze wyzwanie już czeka, więc bez "jutro".
+  note.style.display = daily && (practice || playedToday()) ? 'block' : 'none';
+  note.textContent = practice ? t('practiceNote')(dailyLog.result.score) : t('dailyNote');
+  document.getElementById('share').style.display = daily && !practice ? 'inline-block' : 'none';
+  overlay.classList.add('show');
+}
+
+function fillSummary(r = runResult()){
   const box = document.getElementById('summary');
   box.innerHTML = '';
-  [['level', level()], ['sumLines', stats.lines], ['sumStreak', stats.maxStreak], ['sumTokens', rotTokens]].forEach(([key, val])=>{
+  (mode === 'daily'
+    ? [['tray', r.trays + '/' + DAILY_TRAYS], ['sumLines', r.lines], ['sumStreak', r.maxStreak], ['days', dayStreak()]]
+    : [['level', r.level], ['sumLines', r.lines], ['sumStreak', r.maxStreak], ['sumTokens', r.tokens]]).forEach(([key, val])=>{
     const d = document.createElement('div');
     const v = document.createElement('div'); v.className = 'sv'; v.textContent = val;
     const l = document.createElement('div'); l.className = 'sl'; l.textContent = t(key);
@@ -944,30 +1048,50 @@ function fillSummary(){
 // iOS regularnie ubija WKWebView w tle, a odświeżenie strony kasowało partię.
 // Zapis po każdym ruchu i przy chowaniu strony; w menu pojawia się "Kontynuuj grę".
 const SAVE_VER = 2; // 2: v0.7.0, nowe zasady i statystyki partii
+// Dwa zapisy: wyzwanie dnia osobno, bo ma jedną próbę i inny tryb nie może jej skasować.
+const SLOTS = {save:['simple','advanced'], saveDaily:['daily']};
+let saveSeq = Math.max(0, ...Object.keys(SLOTS).map(k => (store.get(k, null) || {}).at || 0)); // który zapis był grany ostatnio
+function slotOf(m){ return m === 'daily' ? 'saveDaily' : 'save'; }
 function saveGame(){
   if(!mode || !board || gameOver) return;
-  store.set('save', {v:SAVE_VER, mode, dailySeed, layout:currentLayoutIdx, board, stars:[...stars], score, streak,
+  store.set(slotOf(mode), {v:SAVE_VER, at:++saveSeq, mode, practice, dailySeed, layout:currentLayoutIdx, board, stars:[...stars], score, streak,
                      pieces, rotTokens, monoCharge, bombReady, refillCount, startBest, stats});
 }
-function clearSave(){ store.set('save', null); }
+function clearSave(){ store.set(slotOf(mode), null); }
+function readSlot(key){
+  const s = store.get(key, null);
+  return s && s.v === SAVE_VER && SLOTS[key].includes(s.mode) ? s : null;
+}
+function resumeSlot(key){
+  const s = readSlot(key);
+  if(!s || !restoreGame(s)) return false;
+  continueGame();
+  return true;
+}
+// Wczytuje partię graną ostatnio, a gdy jest uszkodzona - drugą.
 function loadSave(){
-  const s = store.get('save', null);
-  if(!s || s.v !== SAVE_VER || !['simple','advanced','daily'].includes(s.mode)) return false;
-  if(s.mode === 'daily' && s.dailySeed !== todaySeed()){ clearSave(); return false; }
+  settleDaily();
+  return Object.keys(SLOTS).map(readSlot).filter(Boolean).sort((a,b)=>(b.at||0)-(a.at||0)).some(restoreGame);
+}
+function restoreGame(s){
   try{
     if(!Array.isArray(s.board) || s.board.length !== N || !Array.isArray(s.pieces) || s.pieces.length !== 3) throw new Error('save');
-    mode = s.mode; dailySeed = s.dailySeed; currentLayoutIdx = s.layout;
+    mode = s.mode; practice = !!s.practice; dailySeed = s.dailySeed; currentLayoutIdx = s.layout;
     board = s.board; stars = new Set(s.stars); score = s.score; streak = s.streak; pieces = s.pieces;
     rotTokens = s.rotTokens; monoCharge = s.monoCharge; bombReady = s.bombReady; refillCount = s.refillCount;
     startBest = s.startBest; stats = Object.assign(newStats(), s.stats);
     gameOver = false; rng = Math.random; // tryb dzienny i tak losuje z ziarna per tacka
-    scoreEl.textContent = score; bestEl.textContent = best[mode];
+    drawScore();
+    boardEl.classList.remove('dim');
     setLayoutLabel(); updateRunInfo(); updateTokens(); updateBar(); renderBoard();
     traySig = ''; renderTray(true);
     return true;
-  }catch(e){ mode = null; board = undefined; pieces = []; clearSave(); return false; }
+  }catch(e){ store.set(slotOf(s.mode), null); mode = null; board = undefined; pieces = []; return false; }
 }
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden') saveGame(); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden') saveGame();
+  else { settleDaily(); updateDailyCard(); } // menu otwarte od wczoraj
+});
 window.addEventListener('pagehide', saveGame);
 
 // ================= Instalacja (PWA) =================
@@ -1009,7 +1133,12 @@ document.getElementById('inst-native').addEventListener('click', async ()=>{
 // ================= Share / restart =================
 // Na telefonie systemowe okno udostępniania, na komputerze schowek. Appka iOS woła
 // shareMessage() z bridge.js i pokazuje własne okno.
-function shareMessage(){ return t('shareText')(dailyDateStr(), score) + '\nhttps://blokado.fun'; }
+// Zawsze wynik punktowanej próby, nie treningu ani innej partii.
+function shareMessage(){
+  const r = dailyLog.result, days = dayStreak();
+  return t('shareText')(dailyDateStr(r.seed), r.score, r.trays + '/' + DAILY_TRAYS)
+    + (days > 0 ? '\n' + t('days') + ': ' + days : '') + '\nhttps://blokado.fun';
+}
 const nativeShare = !!navigator.share && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 if(nativeShare) document.getElementById('share').dataset.i18n = 'shareResult';
 document.getElementById('share').addEventListener('click', function(){
@@ -1029,7 +1158,13 @@ document.getElementById('share').addEventListener('click', function(){
   } else fallback();
 });
 
-document.getElementById('restart').addEventListener('click', ()=>{ sndUi(); newGame(); });
+document.getElementById('restart').addEventListener('click', ()=>{
+  sndUi();
+  overlay.classList.remove('show'); menuEl.classList.remove('show');
+  practice = mode === 'daily' && playedToday();
+  if(practice && resumeSlot('saveDaily')) return; // zaczęty wcześniej trening
+  newGame();
+});
 
 // ================= Start =================
 document.getElementById('version').textContent = 'v' + APP_VERSION;

@@ -4,6 +4,10 @@ const CC_LINK = '<a href="https://claude.com/claude-code" target="_blank" rel="n
 
 const I18N = {
   pl: {
+    tray:'Tacka', days:'Dni z rzędu', practice:'Trening', practiceBtn:'Zagraj treningowo',
+    dailyRun:(s,n)=>'W trakcie: '+s+' pkt, tacka '+n+'.', dailyToday:s=>'Dzisiejszy wynik: '+s+' pkt.',
+    dailyDone:'Wyzwanie ukończone!', dailyDoneWhy:'Wszystkie tacki ułożone',
+    dailyNote:'Kolejne wyzwanie jutro.', practiceNote:s=>'To był trening. W wyzwaniu liczy się pierwsza próba: '+s+' pkt.',
     confirmTitle:'Masz rozpoczętą partię', confirmNew:'Zacznij nową', cancel:'Anuluj',
     confirmText:(m,s)=>m+', wynik: '+s+'. Nowa gra ją skasuje.',
     resume:'Kontynuuj grę', score:'Wynik', best:'Rekord', colorbar:'Pasek koloru', board:'Plansza',
@@ -15,7 +19,7 @@ const I18N = {
     menuSub:'wybierz tryb gry',
     modeSimple:'Tryb prosty', modeSimpleD:'Klasyczna, czysta plansza. Idealna na start.',
     modeAdv:'Tryb zaawansowany', modeAdvD:'Plansze z kamieniami, polami premiowymi i lodem.',
-    modeDaily:'Wyzwanie dnia', modeDailyD:'Jedno rozdanie dziennie - takie samo dla wszystkich. Porównaj wynik!',
+    modeDaily:'Wyzwanie dnia', modeDailyD:'Jedna próba dziennie: 30 tacek, takich samych dla wszystkich.',
     howto:'Jak grać?', skip:'Pomiń', next:'Dalej', play:'Graj!', done:'Gotowe',
     floats:['Dobrze!','Świetnie!','Wow!','Niesamowite!'],
     mono:'Kolor!', gold:'Złoto!', rotGain:'+1 obrót!', boom:'Bum!',
@@ -35,7 +39,7 @@ const I18N = {
     },
     hint:'&#8635; = obrót klocka. 4 linie naraz = +1 obrót. 7 pól jednego koloru w linii ładuje pasek - pełny pasek daje bombę.',
     credits:'Gra stworzona przez' + CREDIT_LINK + 'przy udziale ' + CC_LINK,
-    shareText:(d,s)=>'BLOKADO - Wyzwanie dnia '+d+'\nMój wynik: '+s+' pkt \u{1F9E9}',
+    shareText:(d,s,n)=>'BLOKADO - Wyzwanie dnia '+d+'\nMój wynik: '+s+' pkt, tacka '+n+' \u{1F9E9}',
     tut:[
       {title:'Układaj i czyść linie', text:'Przeciągaj klocki z tacki na planszę. Gdy zapełnisz cały rząd lub kolumnę - linia znika i dostajesz punkty. Linie czyszczone ruch po ruchu tworzą serię z rosnącym bonusem. Z każdym poziomem trafiasz na więcej dużych klocków, a gra kończy się, gdy żaden już nie pasuje.'},
       {title:'Obracaj klocki', text:'Masz 3 żetony obrotu &#8635;. Kliknięcie przycisku pod klockiem zużywa żeton i odblokowuje obracanie - potem kręcisz nim do woli, aż go ułożysz. Wyczyszczenie 4 linii naraz zwraca jeden żeton!'},
@@ -44,6 +48,10 @@ const I18N = {
     ]
   },
   en: {
+    tray:'Tray', days:'Days in a row', practice:'Practice', practiceBtn:'Practice run',
+    dailyRun:(s,n)=>'In progress: '+s+' pts, tray '+n+'.', dailyToday:s=>'Today\'s score: '+s+' pts.',
+    dailyDone:'Challenge complete!', dailyDoneWhy:'You placed every tray',
+    dailyNote:'Next challenge tomorrow.', practiceNote:s=>'That was practice. Only your first try counts: '+s+' pts.',
     confirmTitle:'Game in progress', confirmNew:'Start new game', cancel:'Cancel',
     confirmText:(m,s)=>m+', score: '+s+'. A new game will erase it.',
     resume:'Continue game', score:'Score', best:'Best', colorbar:'Color bar', board:'Board',
@@ -55,7 +63,7 @@ const I18N = {
     menuSub:'choose a game mode',
     modeSimple:'Classic mode', modeSimpleD:'A clean, classic board. Perfect to start.',
     modeAdv:'Challenge mode', modeAdvD:'Boards with stones, bonus fields and ice.',
-    modeDaily:'Daily challenge', modeDailyD:'One deal per day - the same for everyone. Compare scores!',
+    modeDaily:'Daily challenge', modeDailyD:'One try per day: 30 trays, the same for everyone.',
     howto:'How to play', skip:'Skip', next:'Next', play:'Play!', done:'Done',
     floats:['Nice!','Great!','Wow!','Amazing!'],
     mono:'Color!', gold:'Gold!', rotGain:'+1 spin!', boom:'Boom!',
@@ -75,7 +83,7 @@ const I18N = {
     },
     hint:'&#8635; = rotate a piece. Clear 4 lines at once = +1 spin. 7 cells of one color in a line charge the bar - a full bar gives you a bomb.',
     credits:'Game created by' + CREDIT_LINK + 'with ' + CC_LINK,
-    shareText:(d,s)=>'BLOKADO - Daily challenge '+d+'\nMy score: '+s+' pts \u{1F9E9}',
+    shareText:(d,s,n)=>'BLOKADO - Daily challenge '+d+'\nMy score: '+s+' pts, tray '+n+' \u{1F9E9}',
     tut:[
       {title:'Place blocks, clear lines', text:'Drag pieces from the tray onto the board. Fill a whole row or column and it clears for points. Clearing lines move after move builds a streak with a growing bonus. Each level brings more large pieces, and the game ends when none fits anymore.'},
       {title:'Rotate your pieces', text:'You have 3 rotation tokens &#8635;. Tapping the button under a piece spends a token and unlocks rotation - then spin it as much as you like until you place it. Clearing 4 lines at once refunds one token!'},
@@ -84,6 +92,10 @@ const I18N = {
     ]
   },
   de: {
+    tray:'Runde', days:'Tage in Folge', practice:'Training', practiceBtn:'Trainingsrunde',
+    dailyRun:(s,n)=>'Läuft: '+s+' Punkte, Runde '+n+'.', dailyToday:s=>'Heutiges Ergebnis: '+s+' Punkte.',
+    dailyDone:'Challenge geschafft!', dailyDoneWhy:'Alle Runden gelegt',
+    dailyNote:'Die nächste Challenge kommt morgen.', practiceNote:s=>'Das war Training. Es zählt nur der erste Versuch: '+s+' Punkte.',
     confirmTitle:'Laufendes Spiel', confirmNew:'Neues Spiel', cancel:'Abbrechen',
     confirmText:(m,s)=>m+', Punkte: '+s+'. Ein neues Spiel löscht es.',
     resume:'Spiel fortsetzen', score:'Punkte', best:'Rekord', colorbar:'Farbleiste', board:'Feld',
@@ -95,7 +107,7 @@ const I18N = {
     menuSub:'Spielmodus wählen',
     modeSimple:'Klassischer Modus', modeSimpleD:'Ein sauberes, klassisches Feld. Perfekt für den Einstieg.',
     modeAdv:'Herausforderung', modeAdvD:'Felder mit Steinen, Bonusfeldern und Eis.',
-    modeDaily:'Tägliche Challenge', modeDailyD:'Ein Deal pro Tag - für alle gleich. Vergleiche dein Ergebnis!',
+    modeDaily:'Tägliche Challenge', modeDailyD:'Ein Versuch pro Tag: 30 Runden, für alle gleich.',
     howto:'Wie spielt man?', skip:'Überspringen', next:'Weiter', play:'Spielen!', done:'Fertig',
     floats:['Gut!','Super!','Wow!','Unglaublich!'],
     mono:'Farbe!', gold:'Gold!', rotGain:'+1 Drehung!', boom:'Bumm!',
@@ -115,7 +127,7 @@ const I18N = {
     },
     hint:'&#8635; = Block drehen. 4 Linien auf einmal = +1 Drehung. 7 Felder einer Farbe in einer Linie laden die Leiste - volle Leiste gibt eine Bombe.',
     credits:'Ein Spiel von' + CREDIT_LINK + 'mit Unterstützung von ' + CC_LINK,
-    shareText:(d,s)=>'BLOKADO - Tägliche Challenge '+d+'\nMein Ergebnis: '+s+' Punkte \u{1F9E9}',
+    shareText:(d,s,n)=>'BLOKADO - Tägliche Challenge '+d+'\nMein Ergebnis: '+s+' Punkte, Runde '+n+' \u{1F9E9}',
     tut:[
       {title:'Blöcke legen, Linien löschen', text:'Ziehe Blöcke vom Tablett auf das Feld. Eine volle Reihe oder Spalte verschwindet und bringt Punkte. Linien Zug um Zug ergeben eine Serie mit wachsendem Bonus. Mit jedem Level kommen mehr große Blöcke, und das Spiel endet, wenn keiner mehr passt.'},
       {title:'Blöcke drehen', text:'Du hast 3 Dreh-Marken &#8635;. Ein Tipp auf den Knopf unter einem Block kostet eine Marke und schaltet das Drehen frei - dann drehst du ihn beliebig oft, bis du ihn legst. 4 Linien auf einmal geben eine Marke zurück!'},
@@ -124,6 +136,10 @@ const I18N = {
     ]
   },
   fr: {
+    tray:'Tour', days:'Jours d\'affilée', practice:'Entraînement', practiceBtn:'Partie d\'entraînement',
+    dailyRun:(s,n)=>'En cours : '+s+' pts, tour '+n+'.', dailyToday:s=>'Score du jour : '+s+' pts.',
+    dailyDone:'Défi terminé !', dailyDoneWhy:'Tous les tours sont posés',
+    dailyNote:'Prochain défi demain.', practiceNote:s=>'C\'était un entraînement. Seul le premier essai compte : '+s+' pts.',
     confirmTitle:'Partie en cours', confirmNew:'Nouvelle partie', cancel:'Annuler',
     confirmText:(m,s)=>m+', score : '+s+'. Une nouvelle partie l\'effacera.',
     resume:'Reprendre la partie', score:'Score', best:'Record', colorbar:'Barre de couleur', board:'Plateau',
@@ -135,7 +151,7 @@ const I18N = {
     menuSub:'choisis un mode de jeu',
     modeSimple:'Mode classique', modeSimpleD:'Un plateau propre et classique. Parfait pour débuter.',
     modeAdv:'Mode défi', modeAdvD:'Des plateaux avec pierres, cases bonus et glace.',
-    modeDaily:'Défi du jour', modeDailyD:'Une donne par jour - la même pour tous. Compare ton score !',
+    modeDaily:'Défi du jour', modeDailyD:'Un essai par jour : 30 tours, les mêmes pour tous.',
     howto:'Comment jouer ?', skip:'Passer', next:'Suivant', play:'Jouer !', done:'Terminé',
     floats:['Bien !','Super !','Wow !','Incroyable !'],
     mono:'Couleur !', gold:'Or !', rotGain:'+1 rotation !', boom:'Boum !',
@@ -155,7 +171,7 @@ const I18N = {
     },
     hint:'&#8635; = tourner une pièce. 4 lignes d\'un coup = +1 rotation. 7 cases d\'une même couleur dans une ligne chargent la barre - barre pleine = une bombe.',
     credits:'Jeu créé par' + CREDIT_LINK + 'avec l\'aide de ' + CC_LINK,
-    shareText:(d,s)=>'BLOKADO - Défi du jour '+d+'\nMon score : '+s+' pts \u{1F9E9}',
+    shareText:(d,s,n)=>'BLOKADO - Défi du jour '+d+'\nMon score : '+s+' pts, tour '+n+' \u{1F9E9}',
     tut:[
       {title:'Pose des blocs, efface des lignes', text:'Fais glisser les pièces vers la grille. Remplis une ligne ou une colonne entière : elle disparaît et rapporte des points. Des lignes effacées coup après coup forment une série au bonus croissant. Chaque niveau apporte plus de grandes pièces, et la partie se termine quand plus aucune ne rentre.'},
       {title:'Fais tourner tes pièces', text:'Tu as 3 jetons de rotation &#8635;. Appuyer sur le bouton sous une pièce dépense un jeton et débloque la rotation - tu peux ensuite la tourner autant que tu veux jusqu\'à la poser. Effacer 4 lignes d\'un coup rend un jeton !'},

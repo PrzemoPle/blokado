@@ -7,7 +7,7 @@ Casual block-puzzle browser game. Drop pieces on a 9x9 board, clear full rows an
 - **Levels and streaks** - every 10 trays the pieces get larger; clearing lines move after move builds a streak bonus.
 - **Boards & special cells** - stones that never clear, bonus stars, gold cells, ice that needs two clears.
 
-Modes: Classic, Challenge, Daily challenge (same deal for everyone, shareable score). Languages: PL / EN / DE / FR.
+Modes: Classic, Challenge, Daily challenge (one scored try per day, 30 trays, same deal for everyone, shareable score, day streak). Languages: PL / EN / DE / FR.
 
 Installable as a PWA and playable offline. High scores are kept locally in `localStorage`. Sounds are synthesized with Web Audio.
 
