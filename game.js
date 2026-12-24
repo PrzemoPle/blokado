@@ -12,7 +12,7 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML = t(el.dataset.i18n); });
   document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
-  if(currentLayoutIdx !== null) setLayoutLabel();
+  if(currentLayoutIdx !== null){ setLayoutLabel(); updateRunInfo(); }
   if(pieces && pieces.length) renderTray();
 }
 
@@ -21,6 +21,11 @@ const N = 9;
 const COLORS = ['#FF6B6B','#FFC145','#4ECDC4','#5AA9E6','#B388EB','#9BDE7E'];
 const MONO_BONUS = 25, GOLD_BONUS = 15, STAR_BONUS = 10, BOMB_PER_CELL = 2;
 const MAX_TOKENS = 3, BAR_MAX = 3;
+const MONO_MIN = 7;                      // tyle pól jednego koloru w linii ładuje pasek
+// Trudność. Wartości dobrane symulatorem (testy/symulacja.mjs) - po zmianie puść go ponownie.
+const LEVEL_TRAYS = 10, MAX_LEVEL = 20;  // co tyle tacek rośnie poziom: więcej dużych klocków, mniej małych
+const BIG_LEVEL = 5;                     // od tego poziomu na tacce mogą być dwa duże klocki (6+ pól), wcześniej jeden
+const FAIR_LEVELS = 4, MAX_DEALS = 30;   // do tego poziomu tacka zawsze da się ułożyć (tyle prób losowania)
 
 const SHAPES = [
   {cells:[[0,0]], w:1},
@@ -79,9 +84,12 @@ function dailyDateStr(){
 function dailyRng(salt){ return mulberry32(dailySeed*1000 + salt); }
 
 // ================= Stan =================
-let board, stars, score, best = Object.assign({simple:0, advanced:0, daily:0}, store.get('best', {})), streak = 0;
+// v0.7.0 zmieniła zasady, więc rekordy liczą się od nowa. Stare zostają pod kluczem 'best'.
+const BEST_KEY = 'best2';
+let board, stars, score, best = Object.assign({simple:0, advanced:0, daily:0}, store.get(BEST_KEY, {})), streak = 0;
 let pieces = [], dragging = null, gameOver = false, mode = null, rng = Math.random;
 let rotTokens, monoCharge, bombReady, refillCount, currentLayoutIdx = null, dailySeed = 0;
+let stats = newStats(); // do podsumowania po grze
 let startBest = 0; // rekord sprzed tej partii - tylko jego pobicie to "nowy rekord"
 let tutorialSeen = store.get('tutorialSeen', false);
 
@@ -95,6 +103,8 @@ const bombSlot = document.getElementById('bomb-slot');
 const segs = document.querySelectorAll('.seg');
 const menuEl = document.getElementById('menu');
 const tutEl = document.getElementById('tut');
+
+function newStats(){ return {lines:0, maxStreak:0}; }
 
 // ================= Dotyk: blokada zoomu / lupki (iOS) =================
 document.addEventListener('gesturestart', e => e.preventDefault(), {passive:false});
@@ -305,7 +315,7 @@ function setLayoutLabel(){
 }
 
 function newGame(){
-  if(mode === 'daily' && store.get('dailyDate', '') !== todayStr()){ best.daily = 0; store.set('dailyDate', todayStr()); store.set('best', best); }
+  if(mode === 'daily' && store.get('dailyDate', '') !== todayStr()){ best.daily = 0; store.set('dailyDate', todayStr()); store.set(BEST_KEY, best); }
   dailySeed = todaySeed();
   rng = (mode === 'daily') ? mulberry32(dailySeed) : Math.random;
   let layoutIdx;
@@ -320,7 +330,7 @@ function newGame(){
   layout.stones.forEach(([r,c])=>{ board[r][c] = {t:'stone'}; });
   stars = new Set(layout.stars.map(([r,c])=>r+','+c));
 
-  score = 0; streak = 0; pieces = []; gameOver = false; startBest = best[mode];
+  score = 0; streak = 0; pieces = []; gameOver = false; startBest = best[mode]; stats = newStats();
   rotTokens = MAX_TOKENS; monoCharge = 0; bombReady = false; refillCount = 0;
   scoreEl.textContent = 0;
   bestEl.textContent = best[mode];
@@ -337,7 +347,18 @@ function updateScore(add){
   score += add;
   scoreEl.textContent = score;
   if(add > 0){ scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump'); }
-  if(score > best[mode]){ best[mode] = score; bestEl.textContent = score; store.set('best', best); }
+  if(score > best[mode]){ best[mode] = score; bestEl.textContent = score; store.set(BEST_KEY, best); }
+}
+
+// Pod logo: poziom trudności i trwająca seria (linie czyszczone ruch po ruchu).
+function updateRunInfo(){
+  const el = document.getElementById('run-info');
+  el.textContent = t('level') + ' ' + level();
+  if(streak >= 2){
+    const b = document.createElement('b');
+    b.textContent = t('streak') + ' x' + streak;
+    el.append(' ', b);
+  }
 }
 
 // Remis i pierwsza gra w życiu (rekord 0) to nie jest pobicie rekordu.
@@ -382,10 +403,18 @@ function rotateCells(cells){
   return cells.map(([r,c])=>[c, maxR - r]);
 }
 
+// Poziom zależy tylko od numeru tacki, więc w wyzwaniu dnia jest taki sam dla wszystkich.
+function level(){ return Math.min(MAX_LEVEL, 1 + Math.floor(Math.max(0, refillCount-1) / LEVEL_TRAYS)); }
+function shapeWeight(s, lvl){
+  if(s.cells.length >= 5) return s.w * (1 + (lvl-1)*0.5);
+  if(s.cells.length <= 2) return s.w * Math.max(0.25, 1 - (lvl-1)*0.15);
+  return s.w;
+}
 function pickShape(){
-  const bag = [];
-  SHAPES.forEach((s,i)=>{ for(let k=0;k<s.w;k++) bag.push(i); });
-  return SHAPES[bag[Math.floor(rng()*bag.length)]];
+  const lvl = level();
+  let x = rng() * SHAPES.reduce((sum, s) => sum + shapeWeight(s, lvl), 0);
+  for(const s of SHAPES){ x -= shapeWeight(s, lvl); if(x < 0) return s; }
+  return SHAPES[SHAPES.length-1];
 }
 
 function genPiece(){
@@ -396,25 +425,82 @@ function genPiece(){
 }
 
 function refillTray(){
+  const prevLevel = level();
   refillCount++;
   if(mode === 'daily') rng = dailyRng(refillCount*2);
-  // Uczciwe rozdanie: max JEDEN duży klocek (6+ pól) na tackę,
-  // a jeśli świeże rozdanie w całości nie pasuje - przelosuj (do 5 prób).
-  // W trybie dziennym determinizm zachowany (przelosowania z tego samego ziarna).
-  let attempts = 0;
-  do{
-    pieces = [];
-    let bigUsed = false;
-    for(let k=0;k<3;k++){
-      let pc, guard = 0;
-      do{ pc = genPiece(); guard++; } while(bigUsed && pc.cells.length >= 6 && guard < 30);
-      if(pc.cells.length >= 6) bigUsed = true;
-      pieces.push(pc);
-    }
-    attempts++;
-  } while(attempts < 5 && !pieces.some(p=>fitsAnywhereCells(p.cells)));
+  // Do FAIR_LEVELS tacka da się ułożyć w całości w jakiejś kolejności, więc wczesna przegrana
+  // wynika z decyzji gracza, nie z losu. Dalej (i gdy plansza jest zbyt pełna) wystarczy, że
+  // pasuje choć jeden klocek - z gwarancją do końca gra planującego nigdy się nie kończyła.
+  // Wyzwanie dnia nie ma gwarancji: przelosowania zależą od planszy gracza, a rozdanie
+  // ma być jak najczęściej takie samo dla wszystkich.
+  const fair = mode !== 'daily' && level() <= FAIR_LEVELS;
+  let fallback = null;
+  for(let i=0; i < (fair ? MAX_DEALS : 5); i++){
+    pieces = dealTray();
+    if(!pieces.some(p=>fitsAnywhereCells(p.cells))) continue;
+    if(!fallback) fallback = pieces;
+    if(!fair || traySolvable(board, pieces.map(p=>p.cells))){ fallback = pieces; break; }
+  }
+  if(fallback) pieces = fallback;
   if(mode !== 'simple' && refillCount % 4 === 0) spawnIce();
   renderTray();
+  updateRunInfo();
+  if(refillCount > 1 && level() > prevLevel){
+    const br = boardEl.getBoundingClientRect();
+    showFloatText({clientX: br.left + br.width/2 - 50, clientY: br.top + br.height/2 + 60}, t('level') + ' ' + level() + '!', 'lvl');
+    sndStar();
+  }
+}
+
+// Trzy klocki, w tym najwyżej jeden duży (6+ pól), a od BIG_LEVEL dwa.
+function dealTray(){
+  const tray = [];
+  let bigLeft = level() >= BIG_LEVEL ? 2 : 1;
+  for(let k=0;k<3;k++){
+    let pc, guard = 0;
+    do{ pc = genPiece(); guard++; } while(bigLeft === 0 && pc.cells.length >= 6 && guard < 30);
+    if(pc.cells.length >= 6) bigLeft--;
+    tray.push(pc);
+  }
+  return tray;
+}
+
+// Czy klocki da się ułożyć wszystkie, w dowolnej kolejności, bez obracania, licząc linie
+// czyszczone po drodze? Przeszukiwanie z limitem kroków - po jego przekroczeniu zakładamy,
+// że tak (dzieje się to na luźnych planszach, gdzie ułożenie prawie na pewno istnieje).
+function traySolvable(b, list){
+  // 0 puste, 1 zwykły blok, 2 kamień, 3 lód do dwóch czyszczeń
+  const start = new Uint8Array(N*N);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const v = b[r][c];
+    start[r*N+c] = !v ? 0 : v.t === 'stone' ? 2 : (v.kind === 'i' && v.hp > 1) ? 3 : 1;
+  }
+  let steps = 0;
+  const search = (g, left) => {
+    if(!left.length) return true;
+    for(let i=0;i<left.length;i++){
+      const cells = left[i], rest = left.filter((_,j)=>j!==i);
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+        if(!cells.every(([a,d])=> r+a<N && c+d<N && g[(r+a)*N+c+d] === 0)) continue;
+        if(!rest.length || ++steps > 6000) return true;
+        const n = g.slice();
+        cells.forEach(([a,d])=>{ n[(r+a)*N+c+d] = 1; });
+        clearFullLines(n);
+        if(search(n, rest)) return true;
+      }
+    }
+    return false;
+  };
+  return search(start, [...list].sort((x,y)=>y.length-x.length));
+}
+function clearFullLines(g){
+  const hit = new Set();
+  for(let i=0;i<N;i++){
+    let row = true, col = true;
+    for(let j=0;j<N;j++){ if(!g[i*N+j]) row = false; if(!g[j*N+i]) col = false; }
+    for(let j=0;j<N;j++){ if(row) hit.add(i*N+j); if(col) hit.add(j*N+i); }
+  }
+  hit.forEach(k=>{ if(g[k] === 1) g[k] = 0; else if(g[k] === 3) g[k] = 1; });
 }
 
 function spawnIce(){
@@ -609,7 +695,7 @@ function targetCell(gx, gy){
 
 function clearPreview(){
   boardEl.querySelectorAll('.preview-ok,.will-clear,.bomb-preview').forEach(el=>{
-    el.classList.remove('preview-ok','will-clear','bomb-preview');
+    el.classList.remove('preview-ok','will-clear','will-mono','bomb-preview');
     if(!el.classList.contains('filled')) el.style.background = '';
   });
 }
@@ -624,8 +710,8 @@ function showPreview(r0,c0){
     el.style.background = p.color;
   });
   const lines = findFullLines(temp);
-  lines.rows.forEach(r=>{ for(let c=0;c<N;c++) cellAt(r,c).classList.add('will-clear'); });
-  lines.cols.forEach(c=>{ for(let r=0;r<N;r++) cellAt(r,c).classList.add('will-clear'); });
+  lines.rows.forEach(r=>{ const m = isMonoRow(r,temp); for(let c=0;c<N;c++) cellAt(r,c).classList.add('will-clear', ...(m ? ['will-mono'] : [])); });
+  lines.cols.forEach(c=>{ const m = isMonoCol(c,temp); for(let r=0;r<N;r++) cellAt(r,c).classList.add('will-clear', ...(m ? ['will-mono'] : [])); });
 }
 
 function showBombPreview(r0,c0){
@@ -720,6 +806,8 @@ function placePiece(idx, r0, c0, e){
   const nLines = lines.rows.length + lines.cols.length;
   if(nLines > 0){
     streak++;
+    stats.lines += nLines;
+    stats.maxStreak = Math.max(stats.maxStreak, streak);
     let monoLines = 0, goldCleared = 0;
     const lineCells = collectLineCells(lines);
     lines.rows.forEach(r=>{ if(isMonoRow(r)) monoLines++; });
@@ -750,6 +838,7 @@ function placePiece(idx, r0, c0, e){
     streak = 0;
   }
 
+  updateRunInfo();
   if(pieces.every(x=>x.used)) refillTray();
   else renderTray();
   saveGame();
@@ -757,26 +846,13 @@ function placePiece(idx, r0, c0, e){
   setTimeout(checkGameOver, nLines > 0 ? 350 : 50);
 }
 
-function isMonoRow(r){
-  let col = null;
-  for(let c=0;c<N;c++){
-    const v = board[r][c];
-    if(!v || v.t==='stone') continue;
-    if(col === null) col = v.color;
-    else if(v.color !== col) return false;
-  }
-  return col !== null;
+// Linia koloru: co najmniej MONO_MIN pól tego samego koloru. Kamienie i lód się nie liczą.
+function isMonoLine(cells){
+  const count = {};
+  return cells.some(v => v && v.t === 'b' && v.kind !== 'i' && (count[v.color] = (count[v.color]||0) + 1) >= MONO_MIN);
 }
-function isMonoCol(c){
-  let col = null;
-  for(let r=0;r<N;r++){
-    const v = board[r][c];
-    if(!v || v.t==='stone') continue;
-    if(col === null) col = v.color;
-    else if(v.color !== col) return false;
-  }
-  return col !== null;
-}
+function isMonoRow(r, b = board){ return isMonoLine(b[r]); }
+function isMonoCol(c, b = board){ return isMonoLine(b.map(row => row[c])); }
 
 function findFullLines(b){
   const rows=[], cols=[];
@@ -819,6 +895,7 @@ function animateClear(lines){
 function showFloat(e, nLines, lineBonus, monoLines, monoBonus, goldCleared, goldBonus){
   const msgs = t('floats');
   showFloatText(e, msgs[Math.min(nLines,4)-1] + ' +' + lineBonus, '');
+  if(streak >= 2) showFloatText(e, t('streak') + ' x' + streak, 'streak', 32);
   if(monoLines > 0) showFloatText(e, t('mono') + ' +' + monoBonus, 'mono', -36);
   if(goldCleared > 0) showFloatText(e, t('gold') + ' +' + goldBonus, 'gold-t', -104);
 }
@@ -842,6 +919,7 @@ function checkGameOver(){
     sndGameOver();
     setTimeout(()=>{
       document.getElementById('final-score').textContent = score;
+      fillSummary();
       document.getElementById('new-record').style.display = isNewRecord() ? 'block' : 'none';
       document.getElementById('share').style.display = (mode === 'daily') ? 'inline-block' : 'none';
       overlay.classList.add('show');
@@ -851,14 +929,25 @@ function checkGameOver(){
   }
 }
 
+function fillSummary(){
+  const box = document.getElementById('summary');
+  box.innerHTML = '';
+  [['level', level()], ['sumLines', stats.lines], ['sumStreak', stats.maxStreak], ['sumTokens', rotTokens]].forEach(([key, val])=>{
+    const d = document.createElement('div');
+    const v = document.createElement('div'); v.className = 'sv'; v.textContent = val;
+    const l = document.createElement('div'); l.className = 'sl'; l.textContent = t(key);
+    d.append(v, l); box.appendChild(d);
+  });
+}
+
 // ================= Zapis partii =================
 // iOS regularnie ubija WKWebView w tle, a odświeżenie strony kasowało partię.
 // Zapis po każdym ruchu i przy chowaniu strony; w menu pojawia się "Kontynuuj grę".
-const SAVE_VER = 1;
+const SAVE_VER = 2; // 2: v0.7.0, nowe zasady i statystyki partii
 function saveGame(){
   if(!mode || !board || gameOver) return;
   store.set('save', {v:SAVE_VER, mode, dailySeed, layout:currentLayoutIdx, board, stars:[...stars], score, streak,
-                     pieces, rotTokens, monoCharge, bombReady, refillCount, startBest});
+                     pieces, rotTokens, monoCharge, bombReady, refillCount, startBest, stats});
 }
 function clearSave(){ store.set('save', null); }
 function loadSave(){
@@ -870,10 +959,10 @@ function loadSave(){
     mode = s.mode; dailySeed = s.dailySeed; currentLayoutIdx = s.layout;
     board = s.board; stars = new Set(s.stars); score = s.score; streak = s.streak; pieces = s.pieces;
     rotTokens = s.rotTokens; monoCharge = s.monoCharge; bombReady = s.bombReady; refillCount = s.refillCount;
-    startBest = typeof s.startBest === 'number' ? s.startBest : best[mode]; // zapisy sprzed v0.6.4 nie mają tego pola
+    startBest = s.startBest; stats = Object.assign(newStats(), s.stats);
     gameOver = false; rng = Math.random; // tryb dzienny i tak losuje z ziarna per tacka
     scoreEl.textContent = score; bestEl.textContent = best[mode];
-    setLayoutLabel(); updateTokens(); updateBar(); renderBoard();
+    setLayoutLabel(); updateRunInfo(); updateTokens(); updateBar(); renderBoard();
     traySig = ''; renderTray(true);
     return true;
   }catch(e){ mode = null; board = undefined; pieces = []; clearSave(); return false; }

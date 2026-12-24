@@ -7,6 +7,7 @@ const I18N = {
     confirmTitle:'Masz rozpoczętą partię', confirmNew:'Zacznij nową', cancel:'Anuluj',
     confirmText:(m,s)=>m+', wynik: '+s+'. Nowa gra ją skasuje.',
     resume:'Kontynuuj grę', score:'Wynik', best:'Rekord', colorbar:'Pasek koloru', board:'Plansza',
+    level:'Poziom', streak:'Seria', sumLines:'Linie', sumStreak:'Najlepsza seria', sumTokens:'Niewykorzystane żetony',
     nofit:'nie pasuje', gameOver:'Koniec gry',
     gameOverWhy:'Żaden z klocków nie mieści się już na planszy',
     points:'punktów', newRecord:'Nowy rekord!', again:'Zagraj ponownie',
@@ -17,7 +18,7 @@ const I18N = {
     modeDaily:'Wyzwanie dnia', modeDailyD:'Jedno rozdanie dziennie - takie samo dla wszystkich. Porównaj wynik!',
     howto:'Jak grać?', skip:'Pomiń', next:'Dalej', play:'Graj!', done:'Gotowe',
     floats:['Dobrze!','Świetnie!','Wow!','Niesamowite!'],
-    mono:'Jeden kolor!', gold:'Złoto!', rotGain:'+1 obrót!', boom:'Bum!',
+    mono:'Kolor!', gold:'Złoto!', rotGain:'+1 obrót!', boom:'Bum!',
     layouts:['klasyczna','gwiezdna','kamienne narożniki','wyspa','filary'],
     rotUnlockTip:'Odblokuj obracanie (zużywa 1 żeton)', rotFreeTip:'Obracaj do woli',
     rotate:'Obróć', rotateFree:'Obróć ∞',
@@ -32,13 +33,13 @@ const I18N = {
       desktopNative:['Kliknij <b>Zainstaluj</b> poniżej i potwierdź. Blokado otworzy się w osobnym oknie.'],
       desktop:['Chrome / Edge: kliknij ikonę instalacji po prawej stronie paska adresu albo menu <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> → <b>Zainstaluj Blokado</b>.','Safari (macOS): menu <b>Plik → Dodaj do Docka</b>.','Firefox nie obsługuje instalacji - użyj Chrome lub Edge.']
     },
-    hint:'&#8635; = obrót klocka. 4 linie naraz = +1 obrót. Linia w jednym kolorze ładuje pasek - pełny pasek daje bombę.',
+    hint:'&#8635; = obrót klocka. 4 linie naraz = +1 obrót. 7 pól jednego koloru w linii ładuje pasek - pełny pasek daje bombę.',
     credits:'Gra stworzona przez' + CREDIT_LINK + 'przy udziale ' + CC_LINK,
     shareText:(d,s)=>'BLOKADO - Wyzwanie dnia '+d+'\nMój wynik: '+s+' pkt \u{1F9E9}',
     tut:[
-      {title:'Układaj i czyść linie', text:'Przeciągaj klocki z tacki na planszę. Gdy zapełnisz cały rząd lub kolumnę - linia znika i dostajesz punkty. Gra kończy się, gdy żaden klocek już nie pasuje.'},
+      {title:'Układaj i czyść linie', text:'Przeciągaj klocki z tacki na planszę. Gdy zapełnisz cały rząd lub kolumnę - linia znika i dostajesz punkty. Linie czyszczone ruch po ruchu tworzą serię z rosnącym bonusem. Z każdym poziomem trafiasz na więcej dużych klocków, a gra kończy się, gdy żaden już nie pasuje.'},
       {title:'Obracaj klocki', text:'Masz 3 żetony obrotu &#8635;. Kliknięcie przycisku pod klockiem zużywa żeton i odblokowuje obracanie - potem kręcisz nim do woli, aż go ułożysz. Wyczyszczenie 4 linii naraz zwraca jeden żeton!'},
-      {title:'Graj kolorami', text:'Linia w całości w jednym kolorze daje bonus i ładuje pasek koloru pod planszą. Gdy pasek się zapełni, w slocie obok pojawia się bomba - przeciągnij ją na planszę jak zwykły klocek, a wyczyści obszar 3x3 wokół miejsca upuszczenia. Opłaca się planować, gdzie kładziesz który kolor.'},
+      {title:'Graj kolorami', text:'Linia, w której co najmniej 7 z 9 pól ma ten sam kolor, daje bonus i ładuje pasek koloru pod planszą. Gdy pasek się zapełni, w slocie obok pojawia się bomba - przeciągnij ją na planszę jak zwykły klocek, a wyczyści obszar 3x3 wokół miejsca upuszczenia. Opłaca się planować, gdzie kładziesz który kolor.'},
       {title:'Pola specjalne', text:'&#9733; Gwiazdka - punkty za przykrycie. Złote pole - bonus przy wyczyszczeniu. Lód - trzeba czyścić 2 razy. Kamień (tryb zaawansowany) - nigdy nie znika, buduj wokół niego.'}
     ]
   },
@@ -46,6 +47,7 @@ const I18N = {
     confirmTitle:'Game in progress', confirmNew:'Start new game', cancel:'Cancel',
     confirmText:(m,s)=>m+', score: '+s+'. A new game will erase it.',
     resume:'Continue game', score:'Score', best:'Best', colorbar:'Color bar', board:'Board',
+    level:'Level', streak:'Streak', sumLines:'Lines', sumStreak:'Best streak', sumTokens:'Unused tokens',
     nofit:'no fit', gameOver:'Game over',
     gameOverWhy:'No piece fits on the board anymore',
     points:'points', newRecord:'New best!', again:'Play again',
@@ -56,7 +58,7 @@ const I18N = {
     modeDaily:'Daily challenge', modeDailyD:'One deal per day - the same for everyone. Compare scores!',
     howto:'How to play', skip:'Skip', next:'Next', play:'Play!', done:'Done',
     floats:['Nice!','Great!','Wow!','Amazing!'],
-    mono:'One color!', gold:'Gold!', rotGain:'+1 spin!', boom:'Boom!',
+    mono:'Color!', gold:'Gold!', rotGain:'+1 spin!', boom:'Boom!',
     layouts:['classic','starry','stone corners','island','pillars'],
     rotUnlockTip:'Unlock rotation (uses 1 token)', rotFreeTip:'Rotate freely',
     rotate:'Rotate', rotateFree:'Rotate ∞',
@@ -71,13 +73,13 @@ const I18N = {
       desktopNative:['Click <b>Install</b> below and confirm. Blokado will open in its own window.'],
       desktop:['Chrome / Edge: click the install icon at the right of the address bar, or menu <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> → <b>Install Blokado</b>.','Safari (macOS): menu <b>File → Add to Dock</b>.','Firefox does not support installing - use Chrome or Edge.']
     },
-    hint:'&#8635; = rotate a piece. Clear 4 lines at once = +1 spin. A single-color line charges the bar - a full bar gives you a bomb.',
+    hint:'&#8635; = rotate a piece. Clear 4 lines at once = +1 spin. 7 cells of one color in a line charge the bar - a full bar gives you a bomb.',
     credits:'Game created by' + CREDIT_LINK + 'with ' + CC_LINK,
     shareText:(d,s)=>'BLOKADO - Daily challenge '+d+'\nMy score: '+s+' pts \u{1F9E9}',
     tut:[
-      {title:'Place blocks, clear lines', text:'Drag pieces from the tray onto the board. Fill a whole row or column and it clears for points. The game ends when no piece fits anymore.'},
+      {title:'Place blocks, clear lines', text:'Drag pieces from the tray onto the board. Fill a whole row or column and it clears for points. Clearing lines move after move builds a streak with a growing bonus. Each level brings more large pieces, and the game ends when none fits anymore.'},
       {title:'Rotate your pieces', text:'You have 3 rotation tokens &#8635;. Tapping the button under a piece spends a token and unlocks rotation - then spin it as much as you like until you place it. Clearing 4 lines at once refunds one token!'},
-      {title:'Play with colors', text:'A line made of a single color gives a bonus and charges the color bar below the board. When the bar fills up, a bomb appears in the slot next to it - drag it onto the board like a regular piece and it clears the 3x3 area around where you drop it. Planning where each color goes pays off.'},
+      {title:'Play with colors', text:'A line with at least 7 of 9 cells in the same color gives a bonus and charges the color bar below the board. When the bar fills up, a bomb appears in the slot next to it - drag it onto the board like a regular piece and it clears the 3x3 area around where you drop it. Planning where each color goes pays off.'},
       {title:'Special fields', text:'&#9733; Star - points for covering it. Gold cell - bonus when cleared. Ice - needs to be cleared twice. Stone (challenge mode) - never clears, build around it.'}
     ]
   },
@@ -85,6 +87,7 @@ const I18N = {
     confirmTitle:'Laufendes Spiel', confirmNew:'Neues Spiel', cancel:'Abbrechen',
     confirmText:(m,s)=>m+', Punkte: '+s+'. Ein neues Spiel löscht es.',
     resume:'Spiel fortsetzen', score:'Punkte', best:'Rekord', colorbar:'Farbleiste', board:'Feld',
+    level:'Level', streak:'Serie', sumLines:'Linien', sumStreak:'Beste Serie', sumTokens:'Übrige Drehungen',
     nofit:'passt nicht', gameOver:'Spiel vorbei',
     gameOverWhy:'Kein Block passt mehr auf das Feld',
     points:'Punkte', newRecord:'Neuer Rekord!', again:'Nochmal spielen',
@@ -95,7 +98,7 @@ const I18N = {
     modeDaily:'Tägliche Challenge', modeDailyD:'Ein Deal pro Tag - für alle gleich. Vergleiche dein Ergebnis!',
     howto:'Wie spielt man?', skip:'Überspringen', next:'Weiter', play:'Spielen!', done:'Fertig',
     floats:['Gut!','Super!','Wow!','Unglaublich!'],
-    mono:'Eine Farbe!', gold:'Gold!', rotGain:'+1 Drehung!', boom:'Bumm!',
+    mono:'Farbe!', gold:'Gold!', rotGain:'+1 Drehung!', boom:'Bumm!',
     layouts:['klassisch','Sternenfeld','Steinecken','Insel','Säulen'],
     rotUnlockTip:'Drehen freischalten (kostet 1 Marke)', rotFreeTip:'Frei drehen',
     rotate:'Drehen', rotateFree:'Drehen ∞',
@@ -110,13 +113,13 @@ const I18N = {
       desktopNative:['Klicke unten auf <b>Installieren</b> und bestätige. Blokado öffnet sich in einem eigenen Fenster.'],
       desktop:['Chrome / Edge: klicke auf das Installationssymbol rechts in der Adressleiste oder Menü <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> → <b>Blokado installieren</b>.','Safari (macOS): Menü <b>Ablage → Zum Dock hinzufügen</b>.','Firefox unterstützt keine Installation - nutze Chrome oder Edge.']
     },
-    hint:'&#8635; = Block drehen. 4 Linien auf einmal = +1 Drehung. Eine einfarbige Linie lädt die Leiste - volle Leiste gibt eine Bombe.',
+    hint:'&#8635; = Block drehen. 4 Linien auf einmal = +1 Drehung. 7 Felder einer Farbe in einer Linie laden die Leiste - volle Leiste gibt eine Bombe.',
     credits:'Ein Spiel von' + CREDIT_LINK + 'mit Unterstützung von ' + CC_LINK,
     shareText:(d,s)=>'BLOKADO - Tägliche Challenge '+d+'\nMein Ergebnis: '+s+' Punkte \u{1F9E9}',
     tut:[
-      {title:'Blöcke legen, Linien löschen', text:'Ziehe Blöcke vom Tablett auf das Feld. Eine volle Reihe oder Spalte verschwindet und bringt Punkte. Das Spiel endet, wenn kein Block mehr passt.'},
+      {title:'Blöcke legen, Linien löschen', text:'Ziehe Blöcke vom Tablett auf das Feld. Eine volle Reihe oder Spalte verschwindet und bringt Punkte. Linien Zug um Zug ergeben eine Serie mit wachsendem Bonus. Mit jedem Level kommen mehr große Blöcke, und das Spiel endet, wenn keiner mehr passt.'},
       {title:'Blöcke drehen', text:'Du hast 3 Dreh-Marken &#8635;. Ein Tipp auf den Knopf unter einem Block kostet eine Marke und schaltet das Drehen frei - dann drehst du ihn beliebig oft, bis du ihn legst. 4 Linien auf einmal geben eine Marke zurück!'},
-      {title:'Spiele mit Farben', text:'Eine einfarbige Linie gibt einen Bonus und lädt die Farbleiste unter dem Feld. Ist die Leiste voll, erscheint daneben eine Bombe - ziehe sie wie einen normalen Block aufs Feld, und sie räumt den 3x3-Bereich um die Stelle, wo du sie ablegst. Es lohnt sich zu planen, wohin welche Farbe kommt.'},
+      {title:'Spiele mit Farben', text:'Eine Linie mit mindestens 7 von 9 Feldern in derselben Farbe gibt einen Bonus und lädt die Farbleiste unter dem Feld. Ist die Leiste voll, erscheint daneben eine Bombe - ziehe sie wie einen normalen Block aufs Feld, und sie räumt den 3x3-Bereich um die Stelle, wo du sie ablegst. Es lohnt sich zu planen, wohin welche Farbe kommt.'},
       {title:'Spezialfelder', text:'&#9733; Stern - Punkte fürs Abdecken. Goldfeld - Bonus beim Löschen. Eis - muss zweimal gelöscht werden. Stein (Herausforderung) - verschwindet nie, baue drumherum.'}
     ]
   },
@@ -124,6 +127,7 @@ const I18N = {
     confirmTitle:'Partie en cours', confirmNew:'Nouvelle partie', cancel:'Annuler',
     confirmText:(m,s)=>m+', score : '+s+'. Une nouvelle partie l\'effacera.',
     resume:'Reprendre la partie', score:'Score', best:'Record', colorbar:'Barre de couleur', board:'Plateau',
+    level:'Niveau', streak:'Série', sumLines:'Lignes', sumStreak:'Meilleure série', sumTokens:'Rotations restantes',
     nofit:'ne rentre pas', gameOver:'Partie terminée',
     gameOverWhy:'Plus aucune pièce ne rentre sur le plateau',
     points:'points', newRecord:'Nouveau record !', again:'Rejouer',
@@ -134,7 +138,7 @@ const I18N = {
     modeDaily:'Défi du jour', modeDailyD:'Une donne par jour - la même pour tous. Compare ton score !',
     howto:'Comment jouer ?', skip:'Passer', next:'Suivant', play:'Jouer !', done:'Terminé',
     floats:['Bien !','Super !','Wow !','Incroyable !'],
-    mono:'Une couleur !', gold:'Or !', rotGain:'+1 rotation !', boom:'Boum !',
+    mono:'Couleur !', gold:'Or !', rotGain:'+1 rotation !', boom:'Boum !',
     layouts:['classique','étoilé','coins de pierre','île','piliers'],
     rotUnlockTip:'Débloquer la rotation (coûte 1 jeton)', rotFreeTip:'Tourner librement',
     rotate:'Tourner', rotateFree:'Tourner ∞',
@@ -149,13 +153,13 @@ const I18N = {
       desktopNative:['Clique sur <b>Installer</b> ci-dessous et confirme. Blokado s\'ouvrira dans sa propre fenêtre.'],
       desktop:['Chrome / Edge : clique sur l\'icône d\'installation à droite de la barre d\'adresse, ou menu <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> → <b>Installer Blokado</b>.','Safari (macOS) : menu <b>Fichier → Ajouter au Dock</b>.','Firefox ne permet pas l\'installation - utilise Chrome ou Edge.']
     },
-    hint:'&#8635; = tourner une pièce. 4 lignes d\'un coup = +1 rotation. Une ligne unicolore charge la barre - barre pleine = une bombe.',
+    hint:'&#8635; = tourner une pièce. 4 lignes d\'un coup = +1 rotation. 7 cases d\'une même couleur dans une ligne chargent la barre - barre pleine = une bombe.',
     credits:'Jeu créé par' + CREDIT_LINK + 'avec l\'aide de ' + CC_LINK,
     shareText:(d,s)=>'BLOKADO - Défi du jour '+d+'\nMon score : '+s+' pts \u{1F9E9}',
     tut:[
-      {title:'Pose des blocs, efface des lignes', text:'Fais glisser les pièces vers la grille. Remplis une ligne ou une colonne entière : elle disparaît et rapporte des points. La partie se termine quand plus aucune pièce ne rentre.'},
+      {title:'Pose des blocs, efface des lignes', text:'Fais glisser les pièces vers la grille. Remplis une ligne ou une colonne entière : elle disparaît et rapporte des points. Des lignes effacées coup après coup forment une série au bonus croissant. Chaque niveau apporte plus de grandes pièces, et la partie se termine quand plus aucune ne rentre.'},
       {title:'Fais tourner tes pièces', text:'Tu as 3 jetons de rotation &#8635;. Appuyer sur le bouton sous une pièce dépense un jeton et débloque la rotation - tu peux ensuite la tourner autant que tu veux jusqu\'à la poser. Effacer 4 lignes d\'un coup rend un jeton !'},
-      {title:'Joue avec les couleurs', text:'Une ligne d\'une seule couleur donne un bonus et charge la barre de couleur sous la grille. Quand la barre est pleine, une bombe apparaît dans l\'emplacement à côté - fais-la glisser sur la grille comme une pièce normale : elle nettoie une zone de 3x3. Planifier où va chaque couleur, ça paie.'},
+      {title:'Joue avec les couleurs', text:'Une ligne avec au moins 7 cases sur 9 de la même couleur donne un bonus et charge la barre de couleur sous la grille. Quand la barre est pleine, une bombe apparaît dans l\'emplacement à côté - fais-la glisser sur la grille comme une pièce normale : elle nettoie une zone de 3x3. Planifier où va chaque couleur, ça paie.'},
       {title:'Cases spéciales', text:'&#9733; Étoile - des points quand tu la recouvres. Case dorée - bonus quand elle est effacée. Glace - à effacer deux fois. Pierre (mode défi) - ne disparaît jamais, construis autour.'}
     ]
   }

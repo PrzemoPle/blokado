@@ -3,7 +3,8 @@
 Casual block-puzzle browser game. Drop pieces on a 9x9 board, clear full rows and columns, and outsmart the board with three twists:
 
 - **Rotation tokens** - 3 per game; spend one to unlock free rotation of a piece. Clear 4 lines at once to earn one back.
-- **Color bar** - single-color lines charge a bar; a full bar gives you a 3x3 bomb.
+- **Color bar** - lines with at least 7 of 9 cells in one color charge a bar; a full bar gives you a 3x3 bomb.
+- **Levels and streaks** - every 10 trays the pieces get larger; clearing lines move after move builds a streak bonus.
 - **Boards & special cells** - stones that never clear, bonus stars, gold cells, ice that needs two clears.
 
 Modes: Classic, Challenge, Daily challenge (same deal for everyone, shareable score). Languages: PL / EN / DE / FR.

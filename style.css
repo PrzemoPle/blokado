@@ -37,6 +37,8 @@
 
   header{width:var(--game-w);display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
   header .logo{font-size:24px}
+  #run-info{margin-top:4px;font-size:12px;line-height:1;font-weight:800;color:var(--muted);white-space:nowrap}
+  #run-info b{margin-left:4px;color:var(--c2);font-weight:900}
   .hright{display:flex;align-items:center;gap:8px}
   .icon-btn{
     background:var(--panel);border:none;border-radius:10px;
@@ -80,6 +82,7 @@
   .cell.preview-ok{opacity:.55;box-shadow:inset 0 3px 0 rgba(255,255,255,.35)}
   .cell.bomb-preview{outline:3px dashed rgba(255,107,107,.85);outline-offset:-3px}
   .cell.will-clear{outline:3px solid rgba(255,255,255,.75);outline-offset:-3px}
+  .cell.will-mono{outline-color:var(--c2)}
   .cell.clearing{animation:clearAnim .3s ease forwards}
   @keyframes clearAnim{0%{transform:scale(1);filter:brightness(2)}100%{transform:scale(0);filter:brightness(2)}}
 
@@ -121,6 +124,8 @@
   .float-text.mono{color:var(--c3);font-size:23px}
   .float-text.rot{color:var(--c4)}
   .float-text.gold-t{color:#FFE08A}
+  .float-text.streak{font-size:18px;color:var(--text)}
+  .float-text.lvl{color:var(--c6);font-size:28px}
   @keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
 
   .overlay{position:fixed;inset:0;background:rgba(14,12,24,.88);display:none;z-index:100;padding:16px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -133,6 +138,10 @@
   .panel .final{font-size:42px;font-weight:900;color:var(--c2);margin:8px 0 2px}
   .panel .sub{color:var(--muted);font-weight:700;font-size:14px;margin-bottom:14px}
   .panel .record{color:var(--c3);font-weight:800;font-size:15px;margin-bottom:14px}
+  #summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  #summary > div{background:var(--slot);border-radius:12px;padding:8px 6px}
+  #summary .sv{font-size:20px;font-weight:900;line-height:1.1}
+  #summary .sl{font-size:12px;font-weight:700;color:var(--muted);line-height:1.25;margin-top:2px}
   .btns{display:flex;flex-direction:column;gap:10px;align-items:center}
   button.big{font-family:inherit;font-weight:900;font-size:16px;background:var(--c1);color:var(--ink);border:none;border-radius:12px;padding:12px 28px;cursor:pointer;box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 4px 0 #C74A4A}
   button.big.alt{background:var(--c4);box-shadow:inset 0 3px 0 rgba(255,255,255,.3), 0 4px 0 #3D7DB0}
